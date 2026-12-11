@@ -1,6 +1,6 @@
-Options -MultiViews
+Options -MultiViews -Indexes
+DirectoryIndex index.html index.php
 RewriteEngine On
-RewriteBase /
 
 # Pass Authorization header through Apache / LiteSpeed CGI / FastCGI (Hostinger Shared)
 <IfModule mod_setenvif.c>
@@ -11,8 +11,8 @@ RewriteBase /
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 </IfModule>
 
-# Block access to hidden config files, local SQLite databases, and PHP includes
-<FilesMatch "(\.env|\.htaccess|\.htpasswd|\.sqlite(-wal|-shm)?|config\.local\.php)$">
+# Block direct access to hidden config files, local SQLite databases, and PHP includes
+<FilesMatch "(\.env|\.htaccess|\.htpasswd|\.ht_|\.sqlite(-wal|-shm)?|config\.local\.php)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
@@ -22,11 +22,11 @@ RewriteBase /
   </IfModule>
 </FilesMatch>
 
-# Route all /api/* requests to PHP front controller without rewrite loop
-RewriteCond %{REQUEST_URI} !/api/index\.php$ [NC]
-RewriteRule ^api/?$ api/index.php [QSA,L]
+# Prevent rewrite loop once routed to the PHP front controller
+RewriteRule ^api/index\.php$ - [L]
 
-RewriteCond %{REQUEST_URI} !/api/index\.php$ [NC]
+# Route all /api/* requests to PHP front controller
+RewriteRule ^api/?$ api/index.php [QSA,L]
 RewriteRule ^api/(.*)$ api/index.php [QSA,L]
 
 # Serve existing static files and directories directly

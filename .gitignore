@@ -1,10 +1,11 @@
 node_modules/
 build/
-dist/
 coverage/
 data/
 public/api/data/.ht*
 public/api/config.local.php
+dist/api/data/.ht*
+dist/api/config.local.php
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
@@ -12,4 +13,3 @@ public/api/config.local.php
 *.log
 .env*
 !.env.example
-
