@@ -1,12 +1,5 @@
-node_modules/
-build/
-dist/
-coverage/
-data/
-public/api/data/.ht_*
-public/api/config.local.php
-hostinger/api/data/.ht_*
-hostinger/api/config.local.php
+api/config.local.php
+api/data/.ht_*
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

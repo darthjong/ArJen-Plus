@@ -1,5 +1,5 @@
 Options -MultiViews -Indexes
-DirectoryIndex hostinger/index.html
+DirectoryIndex index.php
 RewriteEngine On
 
 # Pass Authorization header through Apache / LiteSpeed CGI / FastCGI (Hostinger Shared)
@@ -11,8 +11,8 @@ RewriteEngine On
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 </IfModule>
 
-# Protect dotfiles and environment/config files
-<FilesMatch "^\.(env|git|ht)">
+# Protect dotfiles, database files, preview scripts, and sensitive configs
+<FilesMatch "(\.env|\.htaccess|\.htpasswd|\.ht_|\.sqlite(-wal|-shm)?|config\.local\.php|metadata\.json|package(-lock)?\.json|bun\.lock|preview-server\.js)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
@@ -22,13 +22,21 @@ RewriteEngine On
   </IfModule>
 </FilesMatch>
 
-# Block direct HTTP access to source, server, and tooling files when deployed via Git
-RewriteRule ^(src|server|node_modules|public|data|dist|\.git|\.aistudio)(/.*)?$ - [F,L]
-RewriteRule ^(package(-lock)?\.json|tsconfig\.json|vite\.config\.ts|server\.ts|metadata\.json|security_spec\.md|bun\.lock|\.env.*)$ - [F,L]
+# Block direct HTTP access to internal includes, database storage, and git metadata
+RewriteRule ^(includes|api/data|\.git|\.aistudio)(/.*)?$ - [F,L]
 
-# Allow internal routing into hostinger/ (handled by hostinger/.htaccess)
-RewriteRule ^hostinger(/.*)?$ - [L]
+# Prevent rewrite loop once routed to front controllers
+RewriteRule ^api/index\.php$ - [L]
+RewriteRule ^index\.php$ - [L]
 
-# Route root and all app/API requests into the prebuilt hostinger/ bundle
-RewriteRule ^$ hostinger/index.html [QSA,L]
-RewriteRule ^(.*)$ hostinger/$1 [QSA,L]
+# Route all /api/* requests to PHP REST API controller
+RewriteRule ^api/?$ api/index.php [QSA,L]
+RewriteRule ^api/(.*)$ api/index.php [QSA,L]
+
+# Serve existing static files directly (assets/*, images, css, js)
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Route short links (/r/<slug>) and all clean paths to pure PHP index.php
+RewriteRule ^ index.php [QSA,L]
