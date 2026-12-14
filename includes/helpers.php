@@ -31,6 +31,14 @@ function arjen_safe_phone_href(string $raw): string
     return $cleaned !== '' ? 'tel:' . $cleaned : '';
 }
 
+function arjen_asset_url(string $relativePath): string
+{
+    $clean = '/' . ltrim($relativePath, '/');
+    $diskPath = dirname(__DIR__) . $clean;
+    $ver = is_file($diskPath) ? (string) @filemtime($diskPath) : '1';
+    return $clean . '?v=' . rawurlencode($ver);
+}
+
 function arjen_render_head(string $title, string $description): void
 {
     ?>
@@ -51,7 +59,7 @@ function arjen_render_head(string $title, string $description): void
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@500;700&family=Outfit:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/app.css" />
+    <link rel="stylesheet" href="<?= e(arjen_asset_url('/assets/css/app.css')) ?>" />
     <script>
       (function () {
         try {

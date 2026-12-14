@@ -103,8 +103,8 @@ arjen_render_head($title, $desc);
           </a>
         </div>
       </div>
-      <script src="/assets/js/app-utils.js"></script>
-      <script src="/assets/js/banner-effects.js"></script>
+      <script src="<?= e(arjen_asset_url('/assets/js/app-utils.js')) ?>"></script>
+      <script src="<?= e(arjen_asset_url('/assets/js/banner-effects.js')) ?>"></script>
       <script>
         (function () {
           var bgCanvas = document.getElementById('public-bg-canvas');
@@ -122,10 +122,10 @@ arjen_render_head($title, $desc);
         </footer>
       </div>
 
-      <script src="/assets/js/vendor/qrcode.min.js"></script>
-      <script src="/assets/js/app-utils.js"></script>
-      <script src="/assets/js/banner-effects.js"></script>
-      <script src="/assets/js/card-modal.js"></script>
+      <script src="<?= e(arjen_asset_url('/assets/js/vendor/qrcode.min.js')) ?>"></script>
+      <script src="<?= e(arjen_asset_url('/assets/js/app-utils.js')) ?>"></script>
+      <script src="<?= e(arjen_asset_url('/assets/js/banner-effects.js')) ?>"></script>
+      <script src="<?= e(arjen_asset_url('/assets/js/card-modal.js')) ?>"></script>
       <script>
         (function () {
           var card = <?= json_encode($cardData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) ?>;

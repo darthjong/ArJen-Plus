@@ -264,6 +264,17 @@ function defaultWorkspace(user) {
   };
 }
 
+function assetUrl(relPath) {
+  const clean = '/' + String(relPath || '').replace(/^\/+/, '');
+  try {
+    const full = path.join(ROOT, clean);
+    const ver = Math.floor(fs.statSync(full).mtimeMs);
+    return clean + '?v=' + ver;
+  } catch (e) {
+    return clean + '?v=1';
+  }
+}
+
 function renderHead(title, desc) {
   return (
     '<!doctype html><html lang="en"><head><meta charset="UTF-8" />' +
@@ -274,7 +285,7 @@ function renderHead(title, desc) {
     '<link rel="preconnect" href="https://fonts.googleapis.com" />' +
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />' +
     '<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@500;700&family=Outfit:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />' +
-    '<link rel="stylesheet" href="/assets/css/app.css" />' +
+    '<link rel="stylesheet" href="' + assetUrl('/assets/css/app.css') + '" />' +
     '<script>(function(){try{if(localStorage.getItem("arjen_plus_theme_v1")==="dark")document.documentElement.classList.add("dark");}catch(e){}})();</script>' +
     '</head>'
   );
@@ -611,7 +622,7 @@ const server = http.createServer(async (req, res) => {
     const full = path.join(ROOT, safeRel);
     if (full.startsWith(path.join(ROOT, 'assets')) && fs.existsSync(full) && fs.statSync(full).isFile()) {
       const ext = path.extname(full).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
       return fs.createReadStream(full).pipe(res);
     }
     res.writeHead(404);
@@ -651,7 +662,10 @@ const server = http.createServer(async (req, res) => {
     return res.end(
       renderHead((card.fullName || 'Digital Business Card') + ' · ArJen Plus', '') +
       '<body class="bg-[#04152d] text-slate-900 antialiased"><div class="relative min-h-dvh w-full overflow-hidden bg-[#04152d] px-3 py-3 sm:px-6 sm:py-5 flex flex-col items-center justify-between gap-3"><canvas id="public-bg-canvas" class="absolute inset-0 z-0 w-full h-full pointer-events-none"></canvas><div id="public-card-mount" class="relative z-10 w-full max-w-[400px] sm:max-w-[460px] flex-1 flex items-center justify-center"></div><footer class="relative z-10 text-[11px] text-white/75">Digital Business Card · <span class="font-semibold text-white">ArJen Plus</span></footer></div>' +
-      '<script src="/assets/js/vendor/qrcode.min.js"></script><script src="/assets/js/app-utils.js"></script><script src="/assets/js/banner-effects.js"></script><script src="/assets/js/card-modal.js"></script>' +
+      '<script src="' + assetUrl('/assets/js/vendor/qrcode.min.js') + '"></script>' +
+      '<script src="' + assetUrl('/assets/js/app-utils.js') + '"></script>' +
+      '<script src="' + assetUrl('/assets/js/banner-effects.js') + '"></script>' +
+      '<script src="' + assetUrl('/assets/js/card-modal.js') + '"></script>' +
       '<script>(function(){var card=' + safeJsonForScript(card) + ';var bg=document.getElementById("public-bg-canvas");if(bg&&window.ArJenEffects)window.ArJenEffects.mountCardBackground(bg,{cardTheme:card.cardTheme,accentColor:card.accentColor});var m=document.getElementById("public-card-mount");if(m&&window.ArJenCardUI){m.innerHTML=window.ArJenCardUI.renderCardPreviewHtml(card,{fitViewport:true,showShare:true});window.ArJenCardUI.mountCardPreviewEffects(m,card);var b=m.querySelector("[data-action=open-card-share]");if(b)b.addEventListener("click",function(){window.ArJenCardUI.openShareCardModal(card,"link");});}})();</script></body></html>'
     );
   }
@@ -672,12 +686,12 @@ const server = http.createServer(async (req, res) => {
     '<body class="bg-[#f4f6f9] dark:bg-[#0d1117] text-slate-900 dark:text-slate-100 antialiased">' +
     '<div id="app-root" class="min-h-screen flex items-center justify-center"></div>' +
     '<script>window.__ARJEN_BOOT__=' + safeJsonForScript(boot) + ';</script>' +
-    '<script src="/assets/js/vendor/qrcode.min.js"></script>' +
-    '<script src="/assets/js/app-utils.js"></script>' +
-    '<script src="/assets/js/banner-effects.js"></script>' +
-    '<script src="/assets/js/card-modal.js"></script>' +
-    '<script src="/assets/js/workspace-tools.js"></script>' +
-    '<script src="/assets/js/app.js"></script>' +
+    '<script src="' + assetUrl('/assets/js/vendor/qrcode.min.js') + '"></script>' +
+    '<script src="' + assetUrl('/assets/js/app-utils.js') + '"></script>' +
+    '<script src="' + assetUrl('/assets/js/banner-effects.js') + '"></script>' +
+    '<script src="' + assetUrl('/assets/js/card-modal.js') + '"></script>' +
+    '<script src="' + assetUrl('/assets/js/workspace-tools.js') + '"></script>' +
+    '<script src="' + assetUrl('/assets/js/app.js') + '"></script>' +
     '</body></html>'
   );
 });
