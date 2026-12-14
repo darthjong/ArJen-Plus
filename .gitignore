@@ -1,5 +1,5 @@
 api/config.local.php
-api/data/.ht_*
+api/data/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

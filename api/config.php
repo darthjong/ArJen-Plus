@@ -104,6 +104,13 @@ function arjen_data_dir(): string
             "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Order deny,allow\n  Deny from all\n</IfModule>\n"
         );
     }
+    $indexGuard = $dir . '/index.php';
+    if (!is_file($indexGuard)) {
+        @file_put_contents(
+            $indexGuard,
+            "<?php\nhttp_response_code(403);\nheader('Content-Type: application/json; charset=utf-8');\necho json_encode(['error' => 'Forbidden']);\nexit;\n"
+        );
+    }
     return $dir;
 }
 
