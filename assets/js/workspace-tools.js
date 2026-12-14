@@ -1631,22 +1631,109 @@
   function renderEmailSignatureView(container, app) {
     var sig = app.workspace.signatureProfile || {};
     var ep = app.workspace.employeeProfile || {};
+    var prefsKey = 'arjen_sig_prefs_v1_' + (app.user && app.user.uid ? app.user.uid : 'default');
+    var savedPrefs = {};
+    try {
+      savedPrefs = JSON.parse(localStorage.getItem(prefsKey) || '{}') || {};
+    } catch (e) {
+      savedPrefs = {};
+    }
+
+    var SIGNATURE_TEMPLATES = [
+      { id: 'classic-divider', name: 'Classic Corporate', desc: 'Logo left + vertical accent rule' },
+      { id: 'executive-header', name: 'Executive Top Bar', desc: 'Bold colored header with logo' },
+      { id: 'minimal-clean', name: 'Minimal Editorial', desc: 'Clean type + inline contacts' },
+      { id: 'modern-card', name: 'Modern Card Box', desc: 'Framed soft card + crisp badge' },
+      { id: 'two-column-split', name: 'Split Two-Column', desc: 'Identity left, contacts right' },
+      { id: 'top-logo-stacked', name: 'Top Brand Stack', desc: 'Logo above accent underline' },
+      { id: 'badge-pill', name: 'Accent Role Pill', desc: 'Highlighted role tag + logo' },
+      { id: 'dark-slate-pro', name: 'Dark Slate Header', desc: 'High-contrast dark top strip' },
+      { id: 'compact-inline', name: 'Compact Reply', desc: 'Space-saving horizontal layout' },
+      { id: 'left-stripe-box', name: 'Left Accent Stripe', desc: 'Full-height 4px colored border' },
+      { id: 'right-logo-editorial', name: 'Right-Aligned Logo', desc: 'Details left, logo balanced right' },
+      { id: 'digital-card-cta', name: 'Digital Card & CTA', desc: 'Includes live business card link' },
+    ];
+
+    var ACCENTS = ['#0054A6', '#0F766E', '#1E293B', '#7C3AED', '#B91C1C', '#C2410C', '#0284C7'];
+
     var state = {
-      fullName: sig.fullName || '',
-      jobTitle: sig.jobTitle || '',
-      department: sig.department || '',
-      contactNumber: sig.contactNumber || '',
-      email: sig.email || '',
-      company: sig.company || '',
-      address: sig.address || '',
+      fullName: sig.fullName || ep.fullName || '',
+      jobTitle: sig.jobTitle || ep.jobTitle || '',
+      department: sig.department || ep.department || '',
+      contactNumber: sig.contactNumber || ep.mobilePhone || ep.workPhone || '',
+      email: sig.email || ep.email || '',
+      company: sig.company || ep.company || '',
+      address: sig.address || ep.officeLocation || '',
       website: ep.website || '',
-      customLogoUrl: '',
-      accentColor: '#0054A6',
-      includeDisclaimer: false,
+      templateId: savedPrefs.templateId || 'classic-divider',
+      logoSource: savedPrefs.logoSource || 'profile',
+      logoShape: savedPrefs.logoShape || 'rounded',
+      customLogoUrl: savedPrefs.customLogoUrl || '',
+      accentColor: savedPrefs.accentColor || ep.accentColor || '#0054A6',
+      includeDisclaimer: Boolean(savedPrefs.includeDisclaimer),
       savedNotice: false,
+      logoError: '',
     };
 
-    var ACCENTS = ['#0054A6', '#0F766E', '#1E293B', '#7C3AED', '#B91C1C'];
+    function saveLocalPrefs() {
+      try {
+        localStorage.setItem(prefsKey, JSON.stringify({
+          templateId: state.templateId,
+          logoSource: state.logoSource,
+          logoShape: state.logoShape,
+          customLogoUrl: state.customLogoUrl,
+          accentColor: state.accentColor,
+          includeDisclaimer: state.includeDisclaimer,
+        }));
+      } catch (e) {}
+    }
+
+    function sanitizeSignatureImageUrl(raw) {
+      var trimmed = String(raw || '').trim();
+      if (!trimmed) return '';
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+        return trimmed;
+      }
+      if (/^\/assets\/[A-Za-z0-9/_.-]+\.(png|jpe?g|webp|gif)$/i.test(trimmed)) {
+        return window.location.origin + trimmed;
+      }
+      return U.sanitizeHttpUrl(trimmed);
+    }
+
+    function resolveActiveLogoUrl() {
+      if (state.logoSource === 'initials') return '';
+      if (state.logoSource === 'custom') {
+        return sanitizeSignatureImageUrl(state.customLogoUrl);
+      }
+      return sanitizeSignatureImageUrl(ep.avatarUrl || '') || sanitizeSignatureImageUrl(state.customLogoUrl);
+    }
+
+    function getLogoRadius(size) {
+      if (state.logoShape === 'circle') return Math.round(size / 2) + 'px';
+      if (state.logoShape === 'square') return '2px';
+      return '10px';
+    }
+
+    function renderLogoHtml(size, opts) {
+      var o = opts || {};
+      var px = size || 64;
+      var rad = getLogoRadius(px);
+      var cleanLogo = resolveActiveLogoUrl();
+      var altText = U.escapeHtml(state.company.trim() || state.fullName.trim() || 'Company Logo');
+      var borderCss = o.whiteFrame
+        ? 'border:2px solid #ffffff;background-color:#ffffff;'
+        : 'border:1px solid #e2e8f0;background-color:#ffffff;';
+
+      if (cleanLogo) {
+        return '<img src="' + U.escapeHtml(cleanLogo) + '" alt="' + altText + '" width="' + px + '" height="' + px + '" style="width:' + px + 'px;height:' + px + 'px;max-width:' + px + 'px;object-fit:contain;display:block;' + borderCss + 'border-radius:' + rad + ';" />';
+      }
+      var initials = (state.fullName.trim() || state.company.trim() || 'A+')
+        .split(/\s+/).slice(0, 2).map(function (p) { return (p[0] || '').toUpperCase(); }).join('');
+      var bg = o.badgeBg || ( /^#[0-9a-fA-F]{6}$/.test(state.accentColor) ? state.accentColor : '#0054A6' );
+      var fg = o.badgeFg || '#ffffff';
+      var fontSize = Math.max(14, Math.round(px * 0.34));
+      return '<div style="width:' + px + 'px;height:' + px + 'px;border-radius:' + rad + ';background-color:' + bg + ';color:' + fg + ';font-family:Arial,Helvetica,sans-serif;font-size:' + fontSize + 'px;font-weight:700;line-height:' + px + 'px;text-align:center;">' + U.escapeHtml(initials || 'A+') + '</div>';
+    }
 
     function buildHtml() {
       var fullName = U.escapeHtml(state.fullName.trim() || 'Your Name');
@@ -1658,47 +1745,243 @@
       var address = U.escapeHtml(state.address.trim());
       var accent = /^#[0-9a-fA-F]{6}$/.test(state.accentColor) ? state.accentColor : '#0054A6';
       var cleanWeb = U.sanitizeHttpUrl(state.website);
-      var cleanLogo = U.sanitizeHttpUrl(state.customLogoUrl);
-      var initials = (state.fullName.trim() || state.company.trim() || 'A+').split(/\s+/).slice(0, 2).map(function (p) { return (p[0] || '').toUpperCase(); }).join('');
       var roleLine = [jobTitle, department].filter(Boolean).join(' · ');
       var webDisplay = cleanWeb ? U.escapeHtml(cleanWeb.replace(/^https?:\/\//i, '').replace(/\/$/, '')) : '';
+      var cardUrl = ep.cardSlug ? U.getPublicCardUrl(ep.cardSlug) : cleanWeb;
 
-      var avatarTd = cleanLogo
-        ? '<td style="vertical-align:top;padding:4px 16px 4px 0;width:76px;"><img src="' + U.escapeHtml(cleanLogo) + '" alt="' + (company || fullName) + '" width="68" style="width:68px;max-width:68px;height:auto;display:block;border:0;border-radius:8px;" /></td>'
-        : '<td style="vertical-align:top;padding:4px 16px 4px 0;width:64px;"><div style="width:56px;height:56px;border-radius:10px;background-color:' + accent + ';color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:700;line-height:56px;text-align:center;">' + U.escapeHtml(initials || 'A+') + '</div></td>';
+      var contactRowsHtml =
+        '<table cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#475569;line-height:1.5;">' +
+          (contactNumber ? '<tr><td style="padding:1px 0;"><strong style="color:' + accent + ';">Tel:</strong> <a href="tel:' + U.escapeHtml(U.sanitizePhoneForHref(contactNumber)) + '" style="color:#334155;text-decoration:none;">' + contactNumber + '</a></td></tr>' : '') +
+          (email ? '<tr><td style="padding:1px 0;"><strong style="color:' + accent + ';">Email:</strong> <a href="mailto:' + email + '" style="color:' + accent + ';text-decoration:none;">' + email + '</a></td></tr>' : '') +
+          (cleanWeb ? '<tr><td style="padding:1px 0;"><strong style="color:' + accent + ';">Web:</strong> <a href="' + U.escapeHtml(cleanWeb) + '" style="color:#334155;text-decoration:none;">' + webDisplay + '</a></td></tr>' : '') +
+          (address ? '<tr><td style="padding:1px 0;"><strong style="color:' + accent + ';">Location:</strong> ' + address + '</td></tr>' : '') +
+        '</table>';
 
-      var discRow = state.includeDisclaimer
-        ? '<tr><td colspan="3" style="padding-top:10px;font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.45;color:#6c757d;">This email and any attachments are confidential and intended solely for the named recipient(s). If you received this message in error, please notify the sender and delete it.</td></tr>'
-        : '';
+      var inlineContacts = [
+        contactNumber ? '<a href="tel:' + U.escapeHtml(U.sanitizePhoneForHref(contactNumber)) + '" style="color:#334155;text-decoration:none;">' + contactNumber + '</a>' : '',
+        email ? '<a href="mailto:' + email + '" style="color:' + accent + ';text-decoration:none;">' + email + '</a>' : '',
+        cleanWeb ? '<a href="' + U.escapeHtml(cleanWeb) + '" style="color:#334155;text-decoration:none;">' + webDisplay + '</a>' : '',
+      ].filter(Boolean).join(' <span style="color:#cbd5e1;">&nbsp;|&nbsp;</span> ');
 
+      var discText = 'This email and any attachments are confidential and intended solely for the named recipient(s). If you received this message in error, please notify the sender and delete it.';
+      var discWrap = function (colspan) {
+        return state.includeDisclaimer
+          ? '<tr><td colspan="' + colspan + '" style="padding-top:10px;font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.45;color:#6c757d;">' + discText + '</td></tr>'
+          : '';
+      };
+
+      var tid = state.templateId;
+
+      if (tid === 'executive-header') {
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#212529;border-collapse:collapse;width:100%;max-width:560px;border:1px solid #e2e8f0;border-radius:8px;">' +
+          '<tr><td style="background-color:' + accent + ';padding:14px 18px;">' +
+            '<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>' +
+              '<td style="vertical-align:middle;padding-right:14px;">' + renderLogoHtml(58, { whiteFrame: true, badgeBg: '#ffffff', badgeFg: accent }) + '</td>' +
+              '<td style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;">' +
+                '<div style="font-size:16px;font-weight:700;color:#ffffff;line-height:1.2;">' + fullName + '</div>' +
+                (roleLine ? '<div style="font-size:12px;color:#e2e8f0;line-height:1.35;margin-top:2px;">' + roleLine + '</div>' : '') +
+                (company ? '<div style="font-size:11.5px;font-weight:700;color:#ffffff;line-height:1.35;margin-top:2px;">' + company + '</div>' : '') +
+              '</td>' +
+            '</tr></table>' +
+          '</td></tr>' +
+          '<tr><td style="background-color:#ffffff;padding:12px 18px;">' + contactRowsHtml + '</td></tr>' +
+          (state.includeDisclaimer ? '<tr><td style="padding:0 18px 12px 18px;font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.45;color:#6c757d;">' + discText + '</td></tr>' : '') +
+        '</table>';
+      }
+
+      if (tid === 'minimal-clean') {
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;border-collapse:collapse;max-width:560px;">' +
+          '<tr>' +
+            '<td style="vertical-align:middle;padding:2px 14px 2px 0;">' + renderLogoHtml(54) + '</td>' +
+            '<td style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;">' +
+              '<div style="font-size:15px;font-weight:700;color:#0f172a;line-height:1.25;">' + fullName + '</div>' +
+              (roleLine || company ? '<div style="font-size:12px;color:#64748b;line-height:1.4;margin-top:2px;">' + [roleLine, company ? '<strong style="color:' + accent + ';">' + company + '</strong>' : ''].filter(Boolean).join(' &bull; ') + '</div>' : '') +
+            '</td>' +
+          '</tr>' +
+          '<tr><td colspan="2" style="padding:8px 0 6px 0;"><div style="height:1px;background-color:' + accent + ';font-size:0;line-height:0;">&nbsp;</div></td></tr>' +
+          (inlineContacts ? '<tr><td colspan="2" style="font-family:Arial,Helvetica,sans-serif;font-size:11.5px;line-height:1.5;color:#475569;">' + inlineContacts + '</td></tr>' : '') +
+          (address ? '<tr><td colspan="2" style="padding-top:3px;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#64748b;">' + address + '</td></tr>' : '') +
+          discWrap(2) +
+        '</table>';
+      }
+
+      if (tid === 'modern-card') {
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;border-collapse:collapse;max-width:560px;background-color:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;">' +
+          '<tr><td style="padding:16px 18px;">' +
+            '<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>' +
+              '<td style="vertical-align:top;padding-right:16px;">' + renderLogoHtml(68) + '</td>' +
+              '<td style="vertical-align:top;font-family:Arial,Helvetica,sans-serif;">' +
+                '<div style="font-size:16px;font-weight:700;color:#0f172a;line-height:1.2;">' + fullName + '</div>' +
+                (roleLine ? '<div style="font-size:12px;font-weight:600;color:' + accent + ';line-height:1.35;margin-top:2px;">' + roleLine + '</div>' : '') +
+                (company ? '<div style="font-size:12px;font-weight:700;color:#334155;line-height:1.35;margin-top:2px;">' + company + '</div>' : '') +
+                contactRowsHtml +
+              '</td>' +
+            '</tr></table>' +
+          '</td></tr>' +
+          (state.includeDisclaimer ? '<tr><td style="padding:0 18px 14px 18px;font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.45;color:#6c757d;">' + discText + '</td></tr>' : '') +
+        '</table>';
+      }
+
+      if (tid === 'two-column-split') {
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;border-collapse:collapse;max-width:600px;">' +
+          '<tr>' +
+            '<td style="vertical-align:top;padding:4px 18px 4px 0;min-width:190px;">' +
+              '<div style="margin-bottom:8px;">' + renderLogoHtml(56) + '</div>' +
+              '<div style="font-size:15.5px;font-weight:700;color:' + accent + ';line-height:1.25;">' + fullName + '</div>' +
+              (roleLine ? '<div style="font-size:12px;font-weight:600;color:#334155;line-height:1.35;margin-top:2px;">' + roleLine + '</div>' : '') +
+              (company ? '<div style="font-size:12px;font-weight:700;color:#0f172a;line-height:1.35;margin-top:2px;">' + company + '</div>' : '') +
+            '</td>' +
+            '<td style="width:2px;background-color:' + accent + ';padding:0;font-size:0;line-height:0;">&nbsp;</td>' +
+            '<td style="vertical-align:middle;padding:4px 0 4px 18px;">' + contactRowsHtml + '</td>' +
+          '</tr>' +
+          discWrap(3) +
+        '</table>';
+      }
+
+      if (tid === 'top-logo-stacked') {
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;border-collapse:collapse;max-width:520px;">' +
+          '<tr><td style="padding-bottom:10px;">' + renderLogoHtml(64) + '</td></tr>' +
+          '<tr><td style="padding-bottom:8px;"><div style="width:48px;height:3px;background-color:' + accent + ';font-size:0;line-height:0;">&nbsp;</div></td></tr>' +
+          '<tr><td>' +
+            '<div style="font-size:16px;font-weight:700;color:#0f172a;line-height:1.25;">' + fullName + '</div>' +
+            (roleLine ? '<div style="font-size:12.5px;font-weight:600;color:' + accent + ';line-height:1.35;margin-top:2px;">' + roleLine + '</div>' : '') +
+            (company ? '<div style="font-size:12px;font-weight:700;color:#334155;line-height:1.35;margin-top:2px;">' + company + '</div>' : '') +
+            contactRowsHtml +
+          '</td></tr>' +
+          discWrap(1) +
+        '</table>';
+      }
+
+      if (tid === 'badge-pill') {
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;border-collapse:collapse;max-width:580px;">' +
+          '<tr>' +
+            '<td style="vertical-align:top;padding:2px 16px 2px 0;width:72px;">' + renderLogoHtml(64) + '</td>' +
+            '<td style="vertical-align:top;font-family:Arial,Helvetica,sans-serif;">' +
+              '<div style="font-size:16px;font-weight:700;color:#0f172a;line-height:1.25;">' + fullName + '</div>' +
+              (roleLine ? '<div style="margin-top:4px;"><span style="display:inline-block;padding:2px 8px;border-radius:4px;background-color:' + accent + ';color:#ffffff;font-size:11px;font-weight:700;line-height:1.3;">' + roleLine + '</span></div>' : '') +
+              (company ? '<div style="font-size:12px;font-weight:700;color:#334155;line-height:1.4;margin-top:4px;">' + company + '</div>' : '') +
+              contactRowsHtml +
+            '</td>' +
+          '</tr>' +
+          discWrap(2) +
+        '</table>';
+      }
+
+      if (tid === 'dark-slate-pro') {
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;border-collapse:collapse;width:100%;max-width:560px;border:1px solid #cbd5e1;border-radius:8px;">' +
+          '<tr><td style="background-color:#0f172a;padding:14px 18px;border-bottom:3px solid ' + accent + ';">' +
+            '<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>' +
+              '<td style="vertical-align:middle;padding-right:14px;">' + renderLogoHtml(56, { whiteFrame: true }) + '</td>' +
+              '<td style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;">' +
+                '<div style="font-size:16px;font-weight:700;color:#ffffff;line-height:1.2;">' + fullName + '</div>' +
+                (roleLine ? '<div style="font-size:12px;color:#cbd5e1;line-height:1.35;margin-top:2px;">' + roleLine + '</div>' : '') +
+                (company ? '<div style="font-size:11.5px;font-weight:700;color:#93c5fd;line-height:1.35;margin-top:2px;">' + company + '</div>' : '') +
+              '</td>' +
+            '</tr></table>' +
+          '</td></tr>' +
+          '<tr><td style="background-color:#ffffff;padding:12px 18px;">' + contactRowsHtml + '</td></tr>' +
+          (state.includeDisclaimer ? '<tr><td style="padding:0 18px 12px 18px;font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.45;color:#6c757d;">' + discText + '</td></tr>' : '') +
+        '</table>';
+      }
+
+      if (tid === 'compact-inline') {
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;border-collapse:collapse;max-width:600px;">' +
+          '<tr>' +
+            '<td style="vertical-align:middle;padding:2px 12px 2px 0;">' + renderLogoHtml(46) + '</td>' +
+            '<td style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;">' +
+              '<div style="font-size:14px;font-weight:700;color:#0f172a;line-height:1.3;">' +
+                '<span style="color:' + accent + ';">' + fullName + '</span>' +
+                (roleLine ? ' <span style="font-weight:400;color:#64748b;">&mdash; ' + roleLine + '</span>' : '') +
+                (company ? ' <span style="font-weight:700;color:#0f172a;">(' + company + ')</span>' : '') +
+              '</div>' +
+              (inlineContacts ? '<div style="font-size:11.5px;line-height:1.45;color:#475569;margin-top:2px;">' + inlineContacts + '</div>' : '') +
+              (address ? '<div style="font-size:11px;color:#64748b;margin-top:1px;">' + address + '</div>' : '') +
+            '</td>' +
+          '</tr>' +
+          discWrap(2) +
+        '</table>';
+      }
+
+      if (tid === 'left-stripe-box') {
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;border-collapse:collapse;max-width:580px;border-left:4px solid ' + accent + ';background-color:#f8fafc;">' +
+          '<tr>' +
+            '<td style="vertical-align:top;padding:12px 14px 12px 16px;width:68px;">' + renderLogoHtml(60) + '</td>' +
+            '<td style="vertical-align:top;padding:12px 18px 12px 0;font-family:Arial,Helvetica,sans-serif;">' +
+              '<div style="font-size:15.5px;font-weight:700;color:' + accent + ';line-height:1.25;">' + fullName + '</div>' +
+              (roleLine ? '<div style="font-size:12px;font-weight:600;color:#334155;line-height:1.35;margin-top:2px;">' + roleLine + '</div>' : '') +
+              (company ? '<div style="font-size:12px;font-weight:700;color:#0f172a;line-height:1.35;margin-top:2px;">' + company + '</div>' : '') +
+              contactRowsHtml +
+            '</td>' +
+          '</tr>' +
+          discWrap(2) +
+        '</table>';
+      }
+
+      if (tid === 'right-logo-editorial') {
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;border-collapse:collapse;max-width:580px;">' +
+          '<tr>' +
+            '<td style="vertical-align:top;padding:2px 20px 2px 0;font-family:Arial,Helvetica,sans-serif;">' +
+              '<div style="font-size:16px;font-weight:700;color:' + accent + ';line-height:1.25;">' + fullName + '</div>' +
+              (roleLine ? '<div style="font-size:12.5px;font-weight:600;color:#334155;line-height:1.4;margin-top:2px;">' + roleLine + '</div>' : '') +
+              (company ? '<div style="font-size:12px;font-weight:700;color:#0f172a;line-height:1.4;margin-top:2px;">' + company + '</div>' : '') +
+              contactRowsHtml +
+            '</td>' +
+            '<td style="width:2px;background-color:' + accent + ';padding:0;font-size:0;line-height:0;">&nbsp;</td>' +
+            '<td style="vertical-align:middle;padding:4px 0 4px 18px;">' + renderLogoHtml(72) + '</td>' +
+          '</tr>' +
+          discWrap(3) +
+        '</table>';
+      }
+
+      if (tid === 'digital-card-cta') {
+        var ctaBtn = cardUrl
+          ? '<div style="margin-top:8px;"><a href="' + U.escapeHtml(cardUrl) + '" style="display:inline-block;padding:6px 12px;background-color:' + accent + ';color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:11.5px;font-weight:700;text-decoration:none;border-radius:5px;">' + (ep.cardSlug ? 'View Digital Business Card &rarr;' : 'Visit Website &rarr;') + '</a></div>'
+          : '';
+        return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;border-collapse:collapse;max-width:600px;">' +
+          '<tr>' +
+            '<td style="vertical-align:top;padding:4px 16px 4px 0;width:76px;">' + renderLogoHtml(68) + '</td>' +
+            '<td style="width:3px;background-color:' + accent + ';padding:0;font-size:0;line-height:0;">&nbsp;</td>' +
+            '<td style="vertical-align:top;padding:2px 0 2px 16px;font-family:Arial,Helvetica,sans-serif;">' +
+              '<div style="font-size:16px;font-weight:700;color:' + accent + ';line-height:1.25;">' + fullName + '</div>' +
+              (roleLine ? '<div style="font-size:12.5px;font-weight:600;color:#334155;line-height:1.4;margin-top:2px;">' + roleLine + '</div>' : '') +
+              (company ? '<div style="font-size:12px;font-weight:700;color:#111827;line-height:1.4;margin-top:3px;">' + company + '</div>' : '') +
+              contactRowsHtml +
+              ctaBtn +
+            '</td>' +
+          '</tr>' +
+          discWrap(3) +
+        '</table>';
+      }
+
+      // Default: 'classic-divider' (Classic Corporate with Company Logo)
       return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#212529;border-collapse:collapse;max-width:600px;"><tr>' +
-        avatarTd +
+        '<td style="vertical-align:top;padding:4px 16px 4px 0;width:76px;">' + renderLogoHtml(68) + '</td>' +
         '<td style="width:3px;background-color:' + accent + ';padding:0;font-size:0;line-height:0;">&nbsp;</td>' +
         '<td style="vertical-align:top;padding:2px 0 2px 16px;font-family:Arial,Helvetica,sans-serif;">' +
           '<div style="font-size:16px;font-weight:700;color:' + accent + ';line-height:1.25;margin:0;">' + fullName + '</div>' +
           (roleLine ? '<div style="font-size:12.5px;font-weight:600;color:#334155;line-height:1.4;margin-top:2px;">' + roleLine + '</div>' : '') +
           (company ? '<div style="font-size:12px;font-weight:700;color:#111827;line-height:1.4;margin-top:3px;">' + company + '</div>' : '') +
-          '<table cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#475569;line-height:1.5;">' +
-            (contactNumber ? '<tr><td style="padding:1px 0;"><strong style="color:' + accent + ';">Tel:</strong> <a href="tel:' + U.escapeHtml(U.sanitizePhoneForHref(contactNumber)) + '" style="color:#334155;text-decoration:none;">' + contactNumber + '</a></td></tr>' : '') +
-            (email ? '<tr><td style="padding:1px 0;"><strong style="color:' + accent + ';">Email:</strong> <a href="mailto:' + email + '" style="color:' + accent + ';text-decoration:none;">' + email + '</a></td></tr>' : '') +
-            (cleanWeb ? '<tr><td style="padding:1px 0;"><strong style="color:' + accent + ';">Web:</strong> <a href="' + U.escapeHtml(cleanWeb) + '" style="color:#334155;text-decoration:none;">' + webDisplay + '</a></td></tr>' : '') +
-            (address ? '<tr><td style="padding:1px 0;"><strong style="color:' + accent + ';">Location:</strong> ' + address + '</td></tr>' : '') +
-          '</table>' +
-        '</td></tr>' + discRow + '</table>';
+          contactRowsHtml +
+        '</td></tr>' + discWrap(3) + '</table>';
     }
 
     function updatePreview() {
+      saveLocalPrefs();
       var box = container.querySelector('#sig-live-preview');
       if (box) box.innerHTML = buildHtml();
     }
 
     function renderAll() {
+      saveLocalPrefs();
+      var hasProfileLogo = Boolean(sanitizeSignatureImageUrl(ep.avatarUrl || ''));
+      var activeLogoPreview = resolveActiveLogoUrl();
+
       container.innerHTML =
         '<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">' +
           '<form id="sig-form" class="lg:col-span-5 bg-white dark:bg-[#161b22] rounded-md border border-[#dee2e6] dark:border-slate-800 shadow-xs">' +
             '<div class="px-4 py-3 border-b border-[#dee2e6] dark:border-slate-800 flex items-center justify-between gap-2">' +
-              '<div><h2 class="text-sm font-display font-semibold text-slate-900 dark:text-white">Signature Details</h2><p class="text-xs text-slate-500 dark:text-slate-400">Table-safe layout tested for Gmail, Outlook, and Apple Mail.</p></div>' +
-              '<button type="button" id="sig-reset" class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap">' + U.iconSvg('rotate', 'w-3 h-3') + ' Reset</button>' +
+              '<div><h2 class="text-sm font-display font-semibold text-slate-900 dark:text-white">Signature Details</h2><p class="text-xs text-slate-500 dark:text-slate-400">Table-safe layouts synced with your Company Logo.</p></div>' +
+              '<button type="button" id="sig-reset" class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap">' + U.iconSvg('rotate', 'w-3 h-3') + ' Sync Profile</button>' +
             '</div>' +
             '<div class="p-4 space-y-3">' +
               '<div><label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label><input type="text" id="sig-fullname" value="' + U.escapeHtml(state.fullName) + '" placeholder="Alex Morgan" class="w-full px-3 py-2 text-sm rounded-md border border-[#dee2e6] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" /></div>' +
@@ -1715,8 +1998,59 @@
                 '<div><label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Address</label><input type="email" id="sig-email" value="' + U.escapeHtml(state.email) + '" placeholder="alex@example.com" class="w-full px-3 py-2 text-sm rounded-md border border-[#dee2e6] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" /></div>' +
               '</div>' +
               '<div><label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Office / Location Address</label><input type="text" id="sig-addr" value="' + U.escapeHtml(state.address) + '" placeholder="Suite 400, 120 Market St" class="w-full px-3 py-2 text-sm rounded-md border border-[#dee2e6] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" /></div>' +
-              '<div class="pt-2 border-t border-[#dee2e6] dark:border-slate-800 space-y-3">' +
-                '<div><label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Hosted Logo Image URL (Optional)</label><input type="url" id="sig-logo" value="' + U.escapeHtml(state.customLogoUrl) + '" placeholder="https://example.com/logo.png (leave blank for monogram badge)" class="w-full px-3 py-2 text-xs font-mono rounded-md border border-[#dee2e6] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" /></div>' +
+
+              '<div class="pt-3 border-t border-[#dee2e6] dark:border-slate-800 space-y-3">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Company Logo Source</span>' +
+                  '<div class="flex flex-wrap items-center gap-1">' +
+                    [['profile', 'My Profile Logo'], ['custom', 'Custom / Upload'], ['initials', 'Monogram']].map(function (opt) {
+                      var active = state.logoSource === opt[0];
+                      return '<button type="button" data-sig-logosrc="' + opt[0] + '" class="px-2 py-1 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ' +
+                        (active ? 'border-[#0054A6] bg-[#0054A6] text-white dark:border-blue-500 dark:bg-blue-600' : 'border-[#dee2e6] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800') + '">' + opt[1] + '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
+
+                (state.logoSource === 'profile'
+                  ? '<div class="flex items-center justify-between gap-3 p-2.5 rounded-md bg-slate-50 dark:bg-slate-900/60 border border-[#dee2e6] dark:border-slate-800">' +
+                      '<div class="flex items-center gap-2.5 min-w-0">' +
+                        (hasProfileLogo
+                          ? '<img src="' + U.escapeHtml(ep.avatarUrl) + '" alt="Company Logo" class="w-10 h-10 object-contain bg-white border border-slate-200 shrink-0 ' + (state.logoShape === 'circle' ? 'rounded-full' : (state.logoShape === 'square' ? 'rounded-xs' : 'rounded-md')) + '" />'
+                          : '<div class="w-10 h-10 rounded-md bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-500 shrink-0">' + U.iconSvg('image', 'w-4 h-4') + '</div>') +
+                        '<div class="min-w-0">' +
+                          '<div class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">' + (hasProfileLogo ? 'Synced with My Profile Company Logo' : 'No Company Logo in My Profile yet') + '</div>' +
+                          '<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">' + (hasProfileLogo ? 'Updates automatically when you change it in My Profile.' : 'Upload a Company Logo in My Profile or switch to Custom.') + '</div>' +
+                        '</div>' +
+                      '</div>' +
+                      (!hasProfileLogo
+                        ? '<button type="button" id="sig-goto-profile" class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-[#0054A6] text-white whitespace-nowrap shrink-0 cursor-pointer">My Profile</button>'
+                        : '') +
+                    '</div>'
+                  : '') +
+
+                (state.logoSource === 'custom'
+                  ? '<div class="space-y-2">' +
+                      '<div class="flex flex-wrap items-center gap-2">' +
+                        '<input type="file" id="sig-logo-file" accept="image/png,image/jpeg,image/webp" class="hidden" />' +
+                        '<button type="button" id="sig-upload-logo" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#dee2e6] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap">' + U.iconSvg('upload', 'w-3.5 h-3.5') + '<span>Upload Logo File</span></button>' +
+                        '<span class="text-[11px] text-slate-500 dark:text-slate-400">or paste a hosted image URL below</span>' +
+                      '</div>' +
+                      '<input type="url" id="sig-logo" value="' + U.escapeHtml(state.customLogoUrl) + '" placeholder="https://example.com/company-logo.png" class="w-full px-3 py-2 text-xs font-mono rounded-md border border-[#dee2e6] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />' +
+                      (state.logoError ? '<div class="text-[11px] text-rose-600 dark:text-rose-400">' + U.escapeHtml(state.logoError) + '</div>' : '') +
+                    '</div>'
+                  : '') +
+
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Logo Frame Shape</span>' +
+                  '<div class="flex items-center gap-1">' +
+                    [['rounded', 'Rounded'], ['circle', 'Circle'], ['square', 'Square']].map(function (sh) {
+                      var active = state.logoShape === sh[0];
+                      return '<button type="button" data-sig-shape="' + sh[0] + '" class="px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ' +
+                        (active ? 'border-[#0054A6] bg-[#0054A6] text-white dark:border-blue-500 dark:bg-blue-600' : 'border-[#dee2e6] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800') + '">' + sh[1] + '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
+
                 '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Accent Color</span><div class="flex items-center gap-1.5">' +
                   ACCENTS.map(function (hex) {
                     var active = state.accentColor.toLowerCase() === hex.toLowerCase();
@@ -1724,6 +2058,7 @@
                   }).join('') +
                   '<input type="color" id="sig-accent-pick" value="' + U.escapeHtml(state.accentColor) + '" class="w-7 h-6 rounded border border-[#dee2e6] dark:border-slate-700 cursor-pointer" />' +
                 '</div></div>' +
+
                 '<label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"><input type="checkbox" id="sig-disc" ' + (state.includeDisclaimer ? 'checked' : '') + ' class="rounded border-slate-300 text-[#0054A6]" /> Include standard email confidentiality notice</label>' +
               '</div>' +
               '<div class="pt-2 flex items-center justify-between gap-3">' +
@@ -1736,6 +2071,26 @@
           '<div class="lg:col-span-7 space-y-4">' +
             '<div class="bg-white dark:bg-[#161b22] rounded-md border border-[#dee2e6] dark:border-slate-800 shadow-xs">' +
               '<div class="px-4 py-3 border-b border-[#dee2e6] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-2">' + U.iconSvg('sparkles', 'w-4 h-4 text-[#0054A6] dark:text-blue-400') + '<h3 class="text-sm font-display font-semibold text-slate-900 dark:text-white">Signature Layout Templates (' + SIGNATURE_TEMPLATES.length + ' Designs)</h3></div>' +
+                '<span class="text-[11px] text-slate-500 dark:text-slate-400">Click any design to preview</span>' +
+              '</div>' +
+              '<div class="p-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5">' +
+                SIGNATURE_TEMPLATES.map(function (tpl) {
+                  var active = state.templateId === tpl.id;
+                  return '<button type="button" data-sig-tpl="' + tpl.id + '" class="p-2.5 rounded-lg border text-left transition-colors cursor-pointer ' +
+                    (active ? 'border-[#0054A6] bg-[#0054A6]/5 dark:border-blue-400 dark:bg-blue-500/10' : 'border-[#dee2e6] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800') + '">' +
+                    '<div class="flex items-center justify-between gap-1.5">' +
+                      '<span class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">' + U.escapeHtml(tpl.name) + '</span>' +
+                      (active ? U.iconSvg('check', 'w-3.5 h-3.5 text-[#0054A6] dark:text-blue-400 shrink-0') : '') +
+                    '</div>' +
+                    '<div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">' + U.escapeHtml(tpl.desc) + '</div>' +
+                  '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+
+            '<div class="bg-white dark:bg-[#161b22] rounded-md border border-[#dee2e6] dark:border-slate-800 shadow-xs">' +
+              '<div class="px-4 py-3 border-b border-[#dee2e6] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">' +
                 '<div class="flex items-center gap-2">' + U.iconSvg('mail', 'w-4 h-4 text-[#0054A6] dark:text-blue-400') + '<h3 class="text-sm font-display font-semibold text-slate-900 dark:text-white">Email Client Preview</h3></div>' +
                 '<div class="flex flex-wrap items-center gap-2">' +
                   '<button type="button" id="sig-copy-rich" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#0054A6] hover:bg-[#004488] text-white transition-colors cursor-pointer whitespace-nowrap shrink-0">' + U.iconSvg('copy', 'w-3.5 h-3.5') + ' Copy for Gmail / Outlook</button>' +
@@ -1746,7 +2101,11 @@
               '<div class="p-4 bg-slate-50 dark:bg-slate-900/60"><div class="rounded-md border border-[#dee2e6] dark:border-slate-700 bg-white overflow-hidden shadow-xs">' +
                 '<div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 text-xs text-slate-600 flex items-center justify-between"><div><span class="font-semibold text-slate-800">Subject:</span> Partnership &amp; Project Update</div><span class="text-[11px] text-slate-400">Preview</span></div>' +
                 '<div class="p-5 text-xs text-slate-600 space-y-4"><p>Hello,</p><p>Thank you for your note. Please find the updated materials attached below and let me know if you need anything else.</p><p>Best regards,</p><div id="sig-live-preview" class="pt-2 border-t border-slate-100 overflow-x-auto"></div></div>' +
-              '</div></div>' +
+              '</div>' +
+              (activeLogoPreview.indexOf('data:') === 0
+                ? '<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">Using your embedded Company Logo. If Gmail web strips embedded images when pasting, switch Logo Source to <strong>Custom / Upload</strong> and paste a public <code class="font-mono">https://</code> logo URL.</p>'
+                : '') +
+              '</div>' +
             '</div>' +
             '<div class="bg-white dark:bg-[#161b22] rounded-md border border-[#dee2e6] dark:border-slate-800 p-4 text-xs text-slate-600 dark:text-slate-400 space-y-1.5">' +
               '<div class="font-semibold text-slate-800 dark:text-slate-200">How to install in Gmail or Outlook</div>' +
@@ -1758,7 +2117,9 @@
       updatePreview();
 
       function bindSig(id, prop) {
-        container.querySelector('#' + id).addEventListener('input', function (e) {
+        var el = container.querySelector('#' + id);
+        if (!el) return;
+        el.addEventListener('input', function (e) {
           state[prop] = e.target.value;
           updatePreview();
         });
@@ -1772,6 +2133,54 @@
       bindSig('sig-email', 'email');
       bindSig('sig-addr', 'address');
       bindSig('sig-logo', 'customLogoUrl');
+
+      container.querySelectorAll('[data-sig-tpl]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.templateId = btn.getAttribute('data-sig-tpl') || 'classic-divider';
+          renderAll();
+        });
+      });
+
+      container.querySelectorAll('[data-sig-logosrc]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.logoSource = btn.getAttribute('data-sig-logosrc') || 'profile';
+          state.logoError = '';
+          renderAll();
+        });
+      });
+
+      container.querySelectorAll('[data-sig-shape]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.logoShape = btn.getAttribute('data-sig-shape') || 'rounded';
+          renderAll();
+        });
+      });
+
+      var gotoProfBtn = container.querySelector('#sig-goto-profile');
+      if (gotoProfBtn) {
+        gotoProfBtn.addEventListener('click', function () { app.selectTool('profile'); });
+      }
+
+      var sigLogoFile = container.querySelector('#sig-logo-file');
+      var sigUploadBtn = container.querySelector('#sig-upload-logo');
+      if (sigUploadBtn && sigLogoFile) {
+        sigUploadBtn.addEventListener('click', function () { sigLogoFile.click(); });
+        sigLogoFile.addEventListener('change', async function () {
+          var f = sigLogoFile.files && sigLogoFile.files[0];
+          if (!f) return;
+          state.logoError = '';
+          try {
+            state.customLogoUrl = await U.compressLogoFile(f);
+            state.logoSource = 'custom';
+            renderAll();
+          } catch (err) {
+            state.logoError = err.message || 'Unable to read logo image.';
+            renderAll();
+          } finally {
+            sigLogoFile.value = '';
+          }
+        });
+      }
 
       container.querySelectorAll('[data-sig-accent]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -1788,9 +2197,16 @@
         updatePreview();
       });
       container.querySelector('#sig-reset').addEventListener('click', function () {
-        state.fullName = ''; state.jobTitle = ''; state.department = ''; state.contactNumber = '';
-        state.email = ''; state.company = ''; state.address = ''; state.website = '';
-        state.customLogoUrl = ''; state.accentColor = '#0054A6';
+        state.fullName = ep.fullName || '';
+        state.jobTitle = ep.jobTitle || '';
+        state.department = ep.department || '';
+        state.contactNumber = ep.mobilePhone || ep.workPhone || '';
+        state.email = ep.email || '';
+        state.company = ep.company || '';
+        state.address = ep.officeLocation || '';
+        state.website = ep.website || '';
+        state.logoSource = 'profile';
+        state.accentColor = ep.accentColor || '#0054A6';
         renderAll();
       });
 
@@ -1808,6 +2224,7 @@
 
       container.querySelector('#sig-form').addEventListener('submit', async function (ev) {
         ev.preventDefault();
+        saveLocalPrefs();
         await app.saveSignature(payloadForSave());
         var n = container.querySelector('#sig-saved-msg');
         if (n) { n.classList.remove('hidden'); setTimeout(function () { n.classList.add('hidden'); }, 1800); }
@@ -1829,7 +2246,7 @@
         }
         copyRichBtn.innerHTML = U.iconSvg('check', 'w-3.5 h-3.5') + ' Copied Signature';
         setTimeout(function () { if (document.body.contains(copyRichBtn)) copyRichBtn.innerHTML = U.iconSvg('copy', 'w-3.5 h-3.5') + ' Copy for Gmail / Outlook'; }, 2000);
-        app.recordSignatureExport('Copied Email Signature', (state.fullName || 'Custom') + ' · Rich HTML');
+        app.recordSignatureExport('Copied Email Signature', (state.fullName || 'Custom') + ' · ' + state.templateId);
       });
 
       var copyHtmlBtn = container.querySelector('#sig-copy-html');
@@ -1838,7 +2255,7 @@
         await U.copyText(buildHtml());
         copyHtmlBtn.innerHTML = U.iconSvg('check', 'w-3.5 h-3.5 text-emerald-600') + ' Copied HTML';
         setTimeout(function () { if (document.body.contains(copyHtmlBtn)) copyHtmlBtn.innerHTML = U.iconSvg('code', 'w-3.5 h-3.5') + ' Copy HTML'; }, 1800);
-        app.recordSignatureExport('Copied Signature HTML', state.fullName || 'Custom');
+        app.recordSignatureExport('Copied Signature HTML', (state.fullName || 'Custom') + ' · ' + state.templateId);
       });
 
       container.querySelector('#sig-dl-html').addEventListener('click', function () {
@@ -1851,7 +2268,7 @@
         a.download = (state.fullName || 'email').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-signature.html';
         a.click();
         URL.revokeObjectURL(url);
-        app.recordSignatureExport('Downloaded Signature HTML', state.fullName || 'Custom');
+        app.recordSignatureExport('Downloaded Signature HTML', (state.fullName || 'Custom') + ' · ' + state.templateId);
       });
     }
 
