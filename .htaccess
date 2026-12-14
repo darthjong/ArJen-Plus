@@ -1,5 +1,5 @@
 Options -MultiViews -Indexes
-DirectoryIndex dist/index.html
+DirectoryIndex hostinger/index.html
 RewriteEngine On
 
 # Pass Authorization header through Apache / LiteSpeed CGI / FastCGI (Hostinger Shared)
@@ -23,12 +23,12 @@ RewriteEngine On
 </FilesMatch>
 
 # Block direct HTTP access to source, server, and tooling files when deployed via Git
-RewriteRule ^(src|server|node_modules|public|data|\.git|\.aistudio)(/.*)?$ - [F,L]
+RewriteRule ^(src|server|node_modules|public|data|dist|\.git|\.aistudio)(/.*)?$ - [F,L]
 RewriteRule ^(package(-lock)?\.json|tsconfig\.json|vite\.config\.ts|server\.ts|metadata\.json|security_spec\.md|bun\.lock|\.env.*)$ - [F,L]
 
-# Allow internal routing into dist/ (handled by dist/.htaccess)
-RewriteRule ^dist(/.*)?$ - [L]
+# Allow internal routing into hostinger/ (handled by hostinger/.htaccess)
+RewriteRule ^hostinger(/.*)?$ - [L]
 
-# Route root and all app/API requests into the prebuilt dist/ bundle
-RewriteRule ^$ dist/index.html [QSA,L]
-RewriteRule ^(.*)$ dist/$1 [QSA,L]
+# Route root and all app/API requests into the prebuilt hostinger/ bundle
+RewriteRule ^$ hostinger/index.html [QSA,L]
+RewriteRule ^(.*)$ hostinger/$1 [QSA,L]
