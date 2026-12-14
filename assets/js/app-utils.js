@@ -4,58 +4,63 @@
   var DEFAULT_CARD_BANNER_URL = '/assets/default-card-banner.jpg';
 
   var CARD_THEMES = [
-    {
-      id: 'classic-blue',
-      name: 'ArJen Blue',
-      accentColor: '#0054A6',
-      headerGradient: 'linear-gradient(135deg, #0054A6 0%, #0D6EFD 100%)',
-    },
-    {
-      id: 'deep-navy',
-      name: 'Executive Navy',
-      accentColor: '#002B5C',
-      headerGradient: 'linear-gradient(135deg, #001B3A 0%, #003876 100%)',
-    },
-    {
-      id: 'emerald-corporate',
-      name: 'Emerald Teal',
-      accentColor: '#0F766E',
-      headerGradient: 'linear-gradient(135deg, #0F5E59 0%, #0F766E 100%)',
-    },
-    {
-      id: 'slate-minimal',
-      name: 'Obsidian Slate',
-      accentColor: '#1E293B',
-      headerGradient: 'linear-gradient(135deg, #0F172A 0%, #334155 100%)',
-    },
+    // Corporate & Executive (6)
+    { id: 'classic-blue', name: 'ArJen Blue', category: 'Corporate', accentColor: '#0054A6', headerGradient: 'linear-gradient(135deg, #0054A6 0%, #0D6EFD 100%)', bgTop: '#04152d', bgMid: '#082957', bgBottom: '#051c3d', lineRgb: '186, 230, 253', waveRgb: '0, 116, 217', suggestedAnim: 'slice-kenburns' },
+    { id: 'deep-navy', name: 'Executive Navy', category: 'Corporate', accentColor: '#002B5C', headerGradient: 'linear-gradient(135deg, #001B3A 0%, #003876 100%)', bgTop: '#030d1e', bgMid: '#071c3d', bgBottom: '#04122a', lineRgb: '147, 197, 253', waveRgb: '37, 99, 235', suggestedAnim: 'zoom-pan' },
+    { id: 'emerald-corporate', name: 'Emerald Teal', category: 'Corporate', accentColor: '#0F766E', headerGradient: 'linear-gradient(135deg, #0F5E59 0%, #0F766E 100%)', bgTop: '#041a1a', bgMid: '#0a3330', bgBottom: '#04201f', lineRgb: '153, 246, 228', waveRgb: '15, 118, 110', suggestedAnim: 'wave-ripple' },
+    { id: 'slate-minimal', name: 'Obsidian Slate', category: 'Corporate', accentColor: '#1E293B', headerGradient: 'linear-gradient(135deg, #0F172A 0%, #334155 100%)', bgTop: '#090d16', bgMid: '#131c2e', bgBottom: '#0b111e', lineRgb: '203, 213, 225', waveRgb: '71, 85, 105', suggestedAnim: 'parallax-glow' },
+    { id: 'burgundy-boardroom', name: 'Burgundy Executive', category: 'Corporate', accentColor: '#881337', headerGradient: 'linear-gradient(135deg, #4C0519 0%, #9F1239 100%)', bgTop: '#1c040c', bgMid: '#3a0a1b', bgBottom: '#220510', lineRgb: '253, 164, 175', waveRgb: '159, 18, 57', suggestedAnim: 'curtain-split' },
+    { id: 'graphite-gold', name: 'Graphite & Gold', category: 'Corporate', accentColor: '#B45309', headerGradient: 'linear-gradient(135deg, #18181B 0%, #92400E 100%)', bgTop: '#111114', bgMid: '#291c0d', bgBottom: '#16130e', lineRgb: '253, 230, 138', waveRgb: '180, 83, 9', suggestedAnim: 'bokeh-lights' },
+
+    // Seasons (6)
+    { id: 'spring-blossom', name: 'Spring Blossom', category: 'Seasons', accentColor: '#DB2777', headerGradient: 'linear-gradient(135deg, #BE185D 0%, #F472B6 100%)', bgTop: '#240716', bgMid: '#48102d', bgBottom: '#2b091c', lineRgb: '251, 207, 232', waveRgb: '219, 39, 119', suggestedAnim: 'sakura-petals' },
+    { id: 'summer-lagoon', name: 'Summer Lagoon', category: 'Seasons', accentColor: '#0284C7', headerGradient: 'linear-gradient(135deg, #0369A1 0%, #06B6D4 100%)', bgTop: '#041d2e', bgMid: '#093c54', bgBottom: '#052538', lineRgb: '165, 243, 252', waveRgb: '6, 182, 212', suggestedAnim: 'wave-ripple' },
+    { id: 'golden-autumn', name: 'Golden Autumn', category: 'Seasons', accentColor: '#C2410C', headerGradient: 'linear-gradient(135deg, #7C2D12 0%, #EA580C 100%)', bgTop: '#230d05', bgMid: '#461d0b', bgBottom: '#2a1106', lineRgb: '254, 215, 170', waveRgb: '234, 88, 12', suggestedAnim: 'autumn-leaves' },
+    { id: 'winter-frost', name: 'Winter Frost', category: 'Seasons', accentColor: '#1D4ED8', headerGradient: 'linear-gradient(135deg, #1E3A8A 0%, #38BDF8 100%)', bgTop: '#071329', bgMid: '#10294d', bgBottom: '#0a1933', lineRgb: '224, 242, 254', waveRgb: '56, 189, 248', suggestedAnim: 'snowfall-drift' },
+    { id: 'tropical-monsoon', name: 'Tropical Mint', category: 'Seasons', accentColor: '#059669', headerGradient: 'linear-gradient(135deg, #065F46 0%, #10B981 100%)', bgTop: '#041f18', bgMid: '#083b2d', bgBottom: '#05261d', lineRgb: '167, 243, 208', waveRgb: '16, 185, 129', suggestedAnim: 'parallax-glow' },
+    { id: 'cherry-sakura', name: 'Cherry Sakura', category: 'Seasons', accentColor: '#BE185D', headerGradient: 'linear-gradient(135deg, #831843 0%, #EC4899 100%)', bgTop: '#240718', bgMid: '#420f2b', bgBottom: '#29091b', lineRgb: '252, 231, 243', waveRgb: '236, 72, 153', suggestedAnim: 'sakura-petals' },
+
+    // Celebrations & Holidays (8)
+    { id: 'holiday-crimson', name: 'Holiday Crimson', category: 'Celebrations', accentColor: '#B91C1C', headerGradient: 'linear-gradient(135deg, #7F1D1D 0%, #DC2626 100%)', bgTop: '#240707', bgMid: '#450d0d', bgBottom: '#2b0909', lineRgb: '254, 202, 202', waveRgb: '220, 38, 38', suggestedAnim: 'snowfall-drift' },
+    { id: 'festive-pine', name: 'Festive Pine', category: 'Celebrations', accentColor: '#15803D', headerGradient: 'linear-gradient(135deg, #14532D 0%, #16A34A 100%)', bgTop: '#061c0f', bgMid: '#0c381f', bgBottom: '#082314', lineRgb: '187, 247, 208', waveRgb: '22, 163, 74', suggestedAnim: 'bokeh-lights' },
+    { id: 'new-year-champagne', name: 'New Year Gold', category: 'Celebrations', accentColor: '#A16207', headerGradient: 'linear-gradient(135deg, #1C1917 0%, #CA8A04 100%)', bgTop: '#14110b', bgMid: '#2b2210', bgBottom: '#19140a', lineRgb: '254, 240, 138', waveRgb: '202, 138, 4', suggestedAnim: 'fireworks-spark' },
+    { id: 'valentine-rose', name: 'Valentine Rose', category: 'Celebrations', accentColor: '#E11D48', headerGradient: 'linear-gradient(135deg, #881337 0%, #F43F5E 100%)', bgTop: '#240610', bgMid: '#470d1f', bgBottom: '#290813', lineRgb: '254, 205, 211', waveRgb: '244, 63, 94', suggestedAnim: 'bokeh-lights' },
+    { id: 'halloween-ember', name: 'Halloween Ember', category: 'Celebrations', accentColor: '#EA580C', headerGradient: 'linear-gradient(135deg, #1E1B4B 0%, #EA580C 100%)', bgTop: '#140c24', bgMid: '#2e1612', bgBottom: '#1a0c18', lineRgb: '253, 186, 116', waveRgb: '234, 88, 12', suggestedAnim: 'autumn-leaves' },
+    { id: 'lunar-lantern', name: 'Lunar Lantern', category: 'Celebrations', accentColor: '#DC2626', headerGradient: 'linear-gradient(135deg, #7F1D1D 0%, #D97706 100%)', bgTop: '#240705', bgMid: '#451509', bgBottom: '#290a06', lineRgb: '253, 224, 71', waveRgb: '217, 119, 6', suggestedAnim: 'fireworks-spark' },
+    { id: 'pride-prism', name: 'Prism Celebration', category: 'Celebrations', accentColor: '#7C3AED', headerGradient: 'linear-gradient(135deg, #E11D48 0%, #7C3AED 50%, #0284C7 100%)', bgTop: '#170b2b', bgMid: '#261447', bgBottom: '#121838', lineRgb: '233, 213, 255', waveRgb: '124, 58, 237', suggestedAnim: 'confetti-burst' },
+    { id: 'fiesta-sunburst', name: 'Fiesta Sunburst', category: 'Celebrations', accentColor: '#D97706', headerGradient: 'linear-gradient(135deg, #C2410C 0%, #F59E0B 100%)', bgTop: '#241104', bgMid: '#452208', bgBottom: '#291405', lineRgb: '253, 230, 138', waveRgb: '245, 158, 11', suggestedAnim: 'confetti-burst' },
+
+    // Events & Milestones (5)
+    { id: 'summit-stage', name: 'Summit Stage', category: 'Events', accentColor: '#4F46E5', headerGradient: 'linear-gradient(135deg, #1E1B4B 0%, #4F46E5 100%)', bgTop: '#0d0c24', bgMid: '#1b184a', bgBottom: '#100f2e', lineRgb: '199, 210, 254', waveRgb: '79, 70, 229', suggestedAnim: 'curtain-split' },
+    { id: 'wedding-sage', name: 'Wedding Sage', category: 'Events', accentColor: '#047857', headerGradient: 'linear-gradient(135deg, #064E3B 0%, #34D399 100%)', bgTop: '#061c16', bgMid: '#0d362a', bgBottom: '#08221b', lineRgb: '209, 250, 229', waveRgb: '52, 211, 153', suggestedAnim: 'bokeh-lights' },
+    { id: 'gala-royal', name: 'Royal Gala', category: 'Events', accentColor: '#6D28D9', headerGradient: 'linear-gradient(135deg, #2E1065 0%, #7C3AED 100%)', bgTop: '#14072b', bgMid: '#281054', bgBottom: '#180936', lineRgb: '221, 214, 254', waveRgb: '124, 58, 237', suggestedAnim: 'fireworks-spark' },
+    { id: 'launch-spotlight', name: 'Launch Spotlight', category: 'Events', accentColor: '#2563EB', headerGradient: 'linear-gradient(135deg, #0F172A 0%, #2563EB 100%)', bgTop: '#061026', bgMid: '#0f234d', bgBottom: '#091530', lineRgb: '191, 219, 254', waveRgb: '37, 99, 235', suggestedAnim: 'zoom-pan' },
+    { id: 'anniversary-bronze', name: 'Anniversary Bronze', category: 'Events', accentColor: '#92400E', headerGradient: 'linear-gradient(135deg, #451A03 0%, #B45309 100%)', bgTop: '#1c0c03', bgMid: '#361907', bgBottom: '#210f04', lineRgb: '253, 230, 138', waveRgb: '180, 83, 9', suggestedAnim: 'bokeh-lights' },
+
+    // Trendy & Modern (5)
+    { id: 'cyber-neon', name: 'Cyber Synthwave', category: 'Trendy', accentColor: '#C026D3', headerGradient: 'linear-gradient(135deg, #3B0764 0%, #DB2777 100%)', bgTop: '#170426', bgMid: '#2e0842', bgBottom: '#1c052b', lineRgb: '245, 208, 254', waveRgb: '217, 70, 239', suggestedAnim: 'neon-grid' },
+    { id: 'aurora-borealis', name: 'Aurora Borealis', category: 'Trendy', accentColor: '#0D9488', headerGradient: 'linear-gradient(135deg, #0F172A 0%, #0D9488 55%, #6366F1 100%)', bgTop: '#05151f', bgMid: '#0b2b38', bgBottom: '#091a2e', lineRgb: '153, 246, 228', waveRgb: '20, 184, 166', suggestedAnim: 'aurora-ribbons' },
+    { id: 'sunset-terracotta', name: 'Sunset Terracotta', category: 'Trendy', accentColor: '#E11D48', headerGradient: 'linear-gradient(135deg, #7C2D12 0%, #E11D48 100%)', bgTop: '#240b09', bgMid: '#451415', bgBottom: '#290d0c', lineRgb: '254, 205, 211', waveRgb: '225, 29, 72', suggestedAnim: 'wave-ripple' },
+    { id: 'midnight-matrix', name: 'Midnight Matrix', category: 'Trendy', accentColor: '#16A34A', headerGradient: 'linear-gradient(135deg, #052E16 0%, #15803D 100%)', bgTop: '#031208', bgMid: '#072613', bgBottom: '#04170b', lineRgb: '134, 239, 172', waveRgb: '34, 197, 94', suggestedAnim: 'matrix-rain' },
+    { id: 'lavender-mist', name: 'Lavender Cloud', category: 'Trendy', accentColor: '#6366F1', headerGradient: 'linear-gradient(135deg, #312E81 0%, #818CF8 100%)', bgTop: '#11102b', bgMid: '#212054', bgBottom: '#161538', lineRgb: '224, 231, 255', waveRgb: '129, 140, 248', suggestedAnim: 'starfield-warp' },
   ];
 
   var BANNER_ANIMATION_OPTIONS = [
-    {
-      id: 'slice-kenburns',
-      name: 'Slice Cascade',
-      description: 'Vertical slice reveal with Ken Burns drift',
-    },
-    {
-      id: 'zoom-pan',
-      name: 'Cinematic Pan',
-      description: 'Smooth slow zoom and diagonal glide',
-    },
-    {
-      id: 'wave-ripple',
-      name: 'Silk Wave',
-      description: 'Fluid ribbon wave shimmer and light gleam',
-    },
-    {
-      id: 'curtain-split',
-      name: 'Curtain Split',
-      description: 'Center-outward split unveil with soft float',
-    },
-    {
-      id: 'parallax-glow',
-      name: 'Parallax Glow',
-      description: 'Interactive tilt with moving radial highlight',
-    },
+    { id: 'slice-kenburns', name: 'Slice Cascade', category: 'Corporate', description: 'Vertical slice reveal with Ken Burns drift' },
+    { id: 'zoom-pan', name: 'Cinematic Pan', category: 'Corporate', description: 'Smooth slow zoom and diagonal glide' },
+    { id: 'matrix-rain', name: 'Digital Pulse', category: 'Corporate', description: 'Vertical light data streams and glowing nodes' },
+    { id: 'wave-ripple', name: 'Silk Wave', category: 'Trendy', description: 'Fluid ribbon wave shimmer and light gleam' },
+    { id: 'parallax-glow', name: 'Parallax Glow', category: 'Trendy', description: 'Interactive tilt with moving radial highlight' },
+    { id: 'aurora-ribbons', name: 'Aurora Curtains', category: 'Trendy', description: 'Northern lights flowing glowing waves' },
+    { id: 'starfield-warp', name: 'Cosmic Starfield', category: 'Trendy', description: 'Twinkling deep-space stars and gentle drift' },
+    { id: 'neon-grid', name: 'Retro Cyber Grid', category: 'Trendy', description: 'Perspective synth horizon and laser sweep' },
+    { id: 'curtain-split', name: 'Curtain Split', category: 'Events', description: 'Center-outward split unveil with soft float' },
+    { id: 'bokeh-lights', name: 'Gala Bokeh', category: 'Events', description: 'Dreamy stage light orbs drifting smoothly' },
+    { id: 'confetti-burst', name: 'Festive Confetti', category: 'Celebrations', description: 'Tumbling metallic celebration ribbons' },
+    { id: 'fireworks-spark', name: 'Festival Sparks', category: 'Celebrations', description: 'Rising spark trails and celebration bursts' },
+    { id: 'snowfall-drift', name: 'Winter Snowfall', category: 'Seasons', description: 'Layered soft snowflakes with wind sway' },
+    { id: 'sakura-petals', name: 'Sakura Petals', category: 'Seasons', description: 'Floating spring petals tumbling in the breeze' },
+    { id: 'autumn-leaves', name: 'Autumn Drift', category: 'Seasons', description: 'Warm golden leaves and embers drifting past' },
   ];
 
   var UTM_CHANNEL_PRESETS = [

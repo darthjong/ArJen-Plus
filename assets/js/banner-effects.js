@@ -13,46 +13,27 @@
   }
 
   function getThemePalette(cardTheme, accentColor) {
-    var accentRgb = hexToRgbTuple(accentColor);
-    switch (cardTheme) {
-      case 'deep-navy':
-        return {
-          bgTop: '#030d1e',
-          bgMid: '#071c3d',
-          bgBottom: '#04122a',
-          glowRgb: accentRgb ? accentRgb.join(', ') : '59, 130, 246',
-          lineRgb: '147, 197, 253',
-          waveRgb: '37, 99, 235',
-        };
-      case 'emerald-corporate':
-        return {
-          bgTop: '#041a1a',
-          bgMid: '#0a3330',
-          bgBottom: '#04201f',
-          glowRgb: accentRgb ? accentRgb.join(', ') : '20, 184, 166',
-          lineRgb: '153, 246, 228',
-          waveRgb: '15, 118, 110',
-        };
-      case 'slate-minimal':
-        return {
-          bgTop: '#090d16',
-          bgMid: '#131c2e',
-          bgBottom: '#0b111e',
-          glowRgb: accentRgb ? accentRgb.join(', ') : '148, 163, 184',
-          lineRgb: '203, 213, 225',
-          waveRgb: '71, 85, 105',
-        };
-      case 'classic-blue':
-      default:
-        return {
-          bgTop: '#04152d',
-          bgMid: '#082957',
-          bgBottom: '#051c3d',
-          glowRgb: accentRgb ? accentRgb.join(', ') : '56, 189, 248',
-          lineRgb: '186, 230, 253',
-          waveRgb: '0, 116, 217',
-        };
+    var U = global.ArJenUtils;
+    var spec = U && U.getCardThemeSpec ? U.getCardThemeSpec(cardTheme) : null;
+    var accentRgb = hexToRgbTuple(accentColor || (spec && spec.accentColor));
+    if (spec && spec.bgTop) {
+      return {
+        bgTop: spec.bgTop,
+        bgMid: spec.bgMid,
+        bgBottom: spec.bgBottom,
+        glowRgb: accentRgb ? accentRgb.join(', ') : '56, 189, 248',
+        lineRgb: spec.lineRgb || '186, 230, 253',
+        waveRgb: spec.waveRgb || '0, 116, 217',
+      };
     }
+    return {
+      bgTop: '#04152d',
+      bgMid: '#082957',
+      bgBottom: '#051c3d',
+      glowRgb: accentRgb ? accentRgb.join(', ') : '56, 189, 248',
+      lineRgb: '186, 230, 253',
+      waveRgb: '0, 116, 217',
+    };
   }
 
   function mountCardBackground(canvas, opts) {
@@ -593,6 +574,341 @@
       ctx.fillRect(0, 0, width, height);
     }
 
+    var effectParticles = [];
+    var fireworkBursts = [];
+    var lastBurstAt = 0;
+
+    function ensureEffectParticles(count, factory) {
+      while (effectParticles.length < count) {
+        effectParticles.push(factory(effectParticles.length));
+      }
+      if (effectParticles.length > count) {
+        effectParticles.length = count;
+      }
+    }
+
+    function drawBaseDriftPhoto(t, parallaxX, parallaxY, alpha) {
+      if (!loadedImage) return;
+      ctx.save();
+      ctx.globalAlpha = alpha == null ? 1 : alpha;
+      var sc = 1.06 + Math.sin(t * 0.35) * 0.025;
+      var ox = Math.sin(t * 0.25) * 8 + parallaxX * 0.6;
+      var oy = Math.cos(t * 0.22) * 6 + parallaxY * 0.6;
+      drawCoverImage(loadedImage, ox, oy, sc, 0.06);
+      ctx.restore();
+    }
+
+    function renderConfettiBurst(t, parallaxX, parallaxY) {
+      drawBaseDriftPhoto(t, parallaxX, parallaxY, 0.92);
+      var colors = ['#FDE047', '#F472B6', '#38BDF8', '#34D399', '#FB923C', '#FFFFFF'];
+      ensureEffectParticles(42, function (idx) {
+        return {
+          x: Math.random() * Math.max(320, width),
+          y: Math.random() * Math.max(260, height),
+          w: 5 + Math.random() * 5,
+          h: 3 + Math.random() * 3,
+          vy: 0.7 + Math.random() * 1.1,
+          vx: (Math.random() - 0.5) * 0.6,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.09,
+          color: colors[idx % colors.length],
+        };
+      });
+      for (var i = 0; i < effectParticles.length; i++) {
+        var p = effectParticles[i];
+        p.x += p.vx + Math.sin(t * 1.4 + i) * 0.35;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        if (p.y > height + 14) { p.y = -12; p.x = Math.random() * width; }
+        if (p.x < -12) p.x = width + 12;
+        if (p.x > width + 12) p.x = -12;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(1, Math.cos(t * 3 + i));
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+    }
+
+    function renderSnowfallDrift(t, parallaxX, parallaxY) {
+      drawBaseDriftPhoto(t, parallaxX, parallaxY, 0.94);
+      ensureEffectParticles(50, function () {
+        return {
+          x: Math.random() * Math.max(320, width),
+          y: Math.random() * Math.max(260, height),
+          r: 1.3 + Math.random() * 2.8,
+          vy: 0.45 + Math.random() * 0.9,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.4 + Math.random() * 0.5,
+        };
+      });
+      for (var i = 0; i < effectParticles.length; i++) {
+        var f = effectParticles[i];
+        f.y += f.vy;
+        f.x += Math.sin(t * 1.1 + f.phase) * 0.45 + parallaxX * 0.015;
+        if (f.y > height + 10) { f.y = -8; f.x = Math.random() * width; }
+        if (f.x < -8) f.x = width + 8;
+        if (f.x > width + 8) f.x = -8;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + f.alpha.toFixed(2) + ')';
+        ctx.fill();
+      }
+      drawSheen(t, 0.08, 0.16);
+    }
+
+    function renderSakuraPetals(t, parallaxX, parallaxY) {
+      drawBaseDriftPhoto(t, parallaxX, parallaxY, 0.94);
+      var petalColors = ['rgba(251, 207, 232, 0.88)', 'rgba(244, 114, 182, 0.78)', 'rgba(255, 241, 242, 0.86)'];
+      ensureEffectParticles(28, function (idx) {
+        return {
+          x: Math.random() * Math.max(320, width),
+          y: Math.random() * Math.max(260, height),
+          rx: 4 + Math.random() * 4,
+          ry: 2.2 + Math.random() * 2.2,
+          vx: 0.35 + Math.random() * 0.55,
+          vy: 0.55 + Math.random() * 0.7,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.04,
+          color: petalColors[idx % petalColors.length],
+        };
+      });
+      for (var i = 0; i < effectParticles.length; i++) {
+        var pt = effectParticles[i];
+        pt.x += pt.vx + Math.sin(t * 1.3 + i) * 0.3;
+        pt.y += pt.vy;
+        pt.rot += pt.vrot;
+        if (pt.y > height + 14) { pt.y = -12; pt.x = Math.random() * width; }
+        if (pt.x > width + 14) pt.x = -12;
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pt.rx, pt.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function renderAutumnLeaves(t, parallaxX, parallaxY) {
+      drawBaseDriftPhoto(t, parallaxX, parallaxY, 0.92);
+      var leafColors = ['rgba(251, 146, 60, 0.85)', 'rgba(245, 158, 11, 0.82)', 'rgba(239, 68, 68, 0.78)', 'rgba(253, 224, 71, 0.78)'];
+      ensureEffectParticles(24, function (idx) {
+        return {
+          x: Math.random() * Math.max(320, width),
+          y: Math.random() * Math.max(260, height),
+          size: 5 + Math.random() * 5,
+          vx: -0.3 + Math.random() * 0.8,
+          vy: 0.6 + Math.random() * 0.8,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.05,
+          color: leafColors[idx % leafColors.length],
+        };
+      });
+      for (var i = 0; i < effectParticles.length; i++) {
+        var lf = effectParticles[i];
+        lf.x += lf.vx + Math.sin(t * 1.1 + i) * 0.45;
+        lf.y += lf.vy;
+        lf.rot += lf.vrot;
+        if (lf.y > height + 16) { lf.y = -14; lf.x = Math.random() * width; }
+        if (lf.x > width + 16) lf.x = -14;
+        if (lf.x < -16) lf.x = width + 14;
+        ctx.save();
+        ctx.translate(lf.x, lf.y);
+        ctx.rotate(lf.rot);
+        ctx.fillStyle = lf.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -lf.size);
+        ctx.quadraticCurveTo(lf.size * 0.8, 0, 0, lf.size);
+        ctx.quadraticCurveTo(-lf.size * 0.8, 0, 0, -lf.size);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function renderAuroraRibbons(t, parallaxX, parallaxY) {
+      drawBaseDriftPhoto(t, parallaxX, parallaxY, 0.88);
+      var ribbons = [
+        { color: 'rgba(45, 212, 191, 0.28)', amp: 26, yRatio: 0.34, speed: 0.8 },
+        { color: 'rgba(129, 140, 248, 0.25)', amp: 32, yRatio: 0.52, speed: -0.65 },
+        { color: 'rgba(56, 189, 248, 0.22)', amp: 20, yRatio: 0.68, speed: 1.05 },
+      ];
+      for (var r = 0; r < ribbons.length; r++) {
+        var rb = ribbons[r];
+        ctx.beginPath();
+        var baseY = height * rb.yRatio + parallaxY * 0.3;
+        ctx.moveTo(0, 0);
+        for (var x = 0; x <= width; x += 14) {
+          var y = baseY + Math.sin(x * 0.015 + t * rb.speed + r) * rb.amp + Math.cos(x * 0.008 - t * 0.5) * 12;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(width, 0);
+        ctx.closePath();
+        ctx.fillStyle = rb.color;
+        ctx.fill();
+      }
+      drawSheen(t, 0.12, 0.18);
+    }
+
+    function renderFireworksSpark(elapsed, t, parallaxX, parallaxY) {
+      drawBaseDriftPhoto(t, parallaxX, parallaxY, 0.88);
+      if (elapsed - lastBurstAt > 1100 || fireworkBursts.length === 0) {
+        lastBurstAt = elapsed;
+        var cx = width * (0.2 + Math.random() * 0.6);
+        var cy = height * (0.2 + Math.random() * 0.45);
+        var burstColors = ['#FDE047', '#F472B6', '#38BDF8', '#FB923C', '#FFFFFF'];
+        var col = burstColors[Math.floor(Math.random() * burstColors.length)];
+        for (var s = 0; s < 22; s++) {
+          var ang = (Math.PI * 2 * s) / 22 + (Math.random() - 0.5) * 0.2;
+          var spd = 0.8 + Math.random() * 2.1;
+          fireworkBursts.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            alpha: 1,
+            color: col,
+            size: 1.5 + Math.random() * 1.8,
+          });
+        }
+        if (fireworkBursts.length > 140) fireworkBursts.splice(0, fireworkBursts.length - 140);
+      }
+      for (var i = fireworkBursts.length - 1; i >= 0; i--) {
+        var sp = fireworkBursts[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.02;
+        sp.alpha *= 0.965;
+        if (sp.alpha < 0.04) {
+          fireworkBursts.splice(i, 1);
+          continue;
+        }
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+        ctx.fillStyle = sp.color;
+        ctx.globalAlpha = sp.alpha;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function renderStarfieldWarp(t, parallaxX, parallaxY) {
+      drawBaseDriftPhoto(t, parallaxX, parallaxY, 0.88);
+      ensureEffectParticles(64, function () {
+        return {
+          x: Math.random() * Math.max(320, width),
+          y: Math.random() * Math.max(260, height),
+          r: 0.7 + Math.random() * 1.9,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.15 + Math.random() * 0.45,
+        };
+      });
+      for (var i = 0; i < effectParticles.length; i++) {
+        var st = effectParticles[i];
+        st.x -= st.speed;
+        if (st.x < -6) { st.x = width + 6; st.y = Math.random() * height; }
+        var tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.6 + st.phase));
+        ctx.beginPath();
+        ctx.arc(st.x + parallaxX * 0.25, st.y + parallaxY * 0.25, st.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + tw.toFixed(2) + ')';
+        ctx.fill();
+      }
+      drawSheen(t, 0.09, 0.15);
+    }
+
+    function renderNeonGrid(t, parallaxX, parallaxY) {
+      drawBaseDriftPhoto(t, parallaxX, parallaxY, 0.85);
+      var horizonY = height * 0.46 + parallaxY * 0.3;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 114, 182, 0.34)';
+      ctx.lineWidth = 1;
+      for (var v = -6; v <= 6; v++) {
+        ctx.beginPath();
+        ctx.moveTo(width / 2 + v * 20 + parallaxX * 0.4, horizonY);
+        ctx.lineTo(width / 2 + v * 85, height);
+        ctx.stroke();
+      }
+      for (var h = 0; h < 7; h++) {
+        var prog = ((h / 7) + (t * 0.28) % (1 / 7)) % 1;
+        var yLine = horizonY + Math.pow(prog, 1.7) * (height - horizonY);
+        ctx.beginPath();
+        ctx.moveTo(0, yLine);
+        ctx.lineTo(width, yLine);
+        ctx.strokeStyle = 'rgba(56, 189, 248, ' + (0.14 + prog * 0.3).toFixed(2) + ')';
+        ctx.stroke();
+      }
+      ctx.restore();
+      drawSheen(t, 0.14, 0.25);
+    }
+
+    function renderBokehLights(t, parallaxX, parallaxY) {
+      drawBaseDriftPhoto(t, parallaxX, parallaxY, 0.92);
+      ensureEffectParticles(16, function () {
+        return {
+          x: Math.random() * Math.max(320, width),
+          y: Math.random() * Math.max(260, height),
+          r: 18 + Math.random() * 28,
+          vx: (Math.random() - 0.5) * 0.28,
+          vy: -0.15 - Math.random() * 0.25,
+          phase: Math.random() * Math.PI * 2,
+        };
+      });
+      for (var i = 0; i < effectParticles.length; i++) {
+        var b = effectParticles[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        if (b.y < -b.r) { b.y = height + b.r; b.x = Math.random() * width; }
+        if (b.x < -b.r) b.x = width + b.r;
+        if (b.x > width + b.r) b.x = -b.r;
+        var a = 0.08 + 0.09 * Math.sin(t * 1.2 + b.phase);
+        var grad = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, b.r);
+        grad.addColorStop(0, 'rgba(255, 255, 255, ' + (a * 1.4).toFixed(3) + ')');
+        grad.addColorStop(0.6, 'rgba(255, 255, 255, ' + (a * 0.5).toFixed(3) + ')');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function renderMatrixRain(t, parallaxX, parallaxY) {
+      drawBaseDriftPhoto(t, parallaxX, parallaxY, 0.9);
+      ensureEffectParticles(22, function (idx) {
+        return {
+          x: ((idx + 0.5) / 22) * Math.max(320, width),
+          y: Math.random() * Math.max(260, height),
+          len: 26 + Math.random() * 44,
+          vy: 1.2 + Math.random() * 1.8,
+        };
+      });
+      var cols = effectParticles.length;
+      for (var i = 0; i < cols; i++) {
+        var drop = effectParticles[i];
+        drop.x = ((i + 0.5) / cols) * width;
+        drop.y += drop.vy;
+        if (drop.y - drop.len > height) drop.y = -drop.len;
+        var grad = ctx.createLinearGradient(drop.x, drop.y - drop.len, drop.x, drop.y);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        grad.addColorStop(0.8, 'rgba(255, 255, 255, 0.22)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0.65)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(drop.x, drop.y - drop.len);
+        ctx.lineTo(drop.x, drop.y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(drop.x, drop.y, 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+        ctx.fill();
+      }
+    }
+
     function renderFrame(now, animate) {
       ctx.clearRect(0, 0, width, height);
       if (!animate) {
@@ -611,6 +927,16 @@
         case 'wave-ripple': renderWaveRipple(elapsed, t, parallaxX, parallaxY); break;
         case 'curtain-split': renderCurtainSplit(elapsed, t, parallaxX, parallaxY); break;
         case 'parallax-glow': renderParallaxGlow(elapsed, t); break;
+        case 'confetti-burst': renderConfettiBurst(t, parallaxX, parallaxY); break;
+        case 'snowfall-drift': renderSnowfallDrift(t, parallaxX, parallaxY); break;
+        case 'sakura-petals': renderSakuraPetals(t, parallaxX, parallaxY); break;
+        case 'autumn-leaves': renderAutumnLeaves(t, parallaxX, parallaxY); break;
+        case 'aurora-ribbons': renderAuroraRibbons(t, parallaxX, parallaxY); break;
+        case 'fireworks-spark': renderFireworksSpark(elapsed, t, parallaxX, parallaxY); break;
+        case 'starfield-warp': renderStarfieldWarp(t, parallaxX, parallaxY); break;
+        case 'neon-grid': renderNeonGrid(t, parallaxX, parallaxY); break;
+        case 'bokeh-lights': renderBokehLights(t, parallaxX, parallaxY); break;
+        case 'matrix-rain': renderMatrixRain(t, parallaxX, parallaxY); break;
         case 'slice-kenburns':
         default: renderSliceKenBurns(elapsed, t, parallaxX, parallaxY); break;
       }

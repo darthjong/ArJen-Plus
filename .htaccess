@@ -11,8 +11,8 @@ RewriteEngine On
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 </IfModule>
 
-# Protect dotfiles, database files, preview scripts, and sensitive configs
-<FilesMatch "(\.env|\.htaccess|\.htpasswd|\.ht_|\.sqlite(-wal|-shm)?|config\.local\.php|metadata\.json|package(-lock)?\.json|bun\.lock|preview-server\.js)$">
+# Protect dotfiles, database files, SQL schemas, preview scripts, and sensitive configs
+<FilesMatch "(\.env|\.htaccess|\.htpasswd|\.ht_|\.sql$|\.sqlite(-wal|-shm)?|config\.local\.php|metadata\.json|package(-lock)?\.json|bun\.lock|preview-server\.js)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>

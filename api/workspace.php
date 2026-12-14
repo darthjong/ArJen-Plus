@@ -100,21 +100,11 @@ function arjen_normalize_banner_position(mixed $value): string
 
 function arjen_normalize_banner_animation(mixed $value): string
 {
-    $valid = ['slice-kenburns', 'zoom-pan', 'wave-ripple', 'curtain-split', 'parallax-glow'];
+    $valid = arjen_valid_banner_animations();
     if (is_string($value) && in_array($value, $valid, true)) {
         return $value;
     }
     return ARJEN_DEFAULT_BANNER_ANIM;
-}
-
-function arjen_theme_default_accent(string $theme): string
-{
-    return match ($theme) {
-        'deep-navy' => '#002B5C',
-        'emerald-corporate' => '#0F766E',
-        'slate-minimal' => '#1E293B',
-        default => '#0054A6',
-    };
 }
 
 function arjen_handle_workspace_route(PDO $pdo, string $method, string $subPath, array $body): void
@@ -155,7 +145,7 @@ function arjen_handle_workspace_route(PDO $pdo, string $method, string $subPath,
         $pRow = $pStmt->fetch();
 
         $defaultSlug = arjen_default_card_slug($user['displayName'], $user['email'], $uid);
-        $validThemes = ['classic-blue', 'deep-navy', 'emerald-corporate', 'slate-minimal'];
+        $validThemes = arjen_valid_card_themes();
 
         $employeeProfile = $pRow ? [
             'fullName' => (string) ($pRow['full_name'] ?? ''),
@@ -636,7 +626,7 @@ function arjen_handle_workspace_route(PDO $pdo, string $method, string $subPath,
             ? strtolower(trim($body['previousSlug']))
             : null;
 
-        $validThemes = ['classic-blue', 'deep-navy', 'emerald-corporate', 'slate-minimal'];
+        $validThemes = arjen_valid_card_themes();
         $cardTheme = (is_string($p['cardTheme'] ?? null) && in_array($p['cardTheme'], $validThemes, true))
             ? $p['cardTheme']
             : 'classic-blue';
@@ -1026,7 +1016,7 @@ function arjen_handle_public_route(PDO $pdo, string $method, string $subPath): v
             }
         }
 
-        $validThemes = ['classic-blue', 'deep-navy', 'emerald-corporate', 'slate-minimal'];
+        $validThemes = arjen_valid_card_themes();
         $bannerVal = trim((string) ($row['banner_url'] ?? ''));
 
         arjen_json_response(200, [

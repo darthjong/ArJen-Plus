@@ -30,7 +30,7 @@ function arjen_get_pdo(): PDO
     ];
 
     if ($driver === 'mysql') {
-        $host = arjen_config('DB_HOST', '127.0.0.1');
+        $host = arjen_config('DB_HOST', 'localhost');
         $port = arjen_config('DB_PORT', '3306');
         $dbName = arjen_config('DB_NAME');
         $dbUser = arjen_config('DB_USER');

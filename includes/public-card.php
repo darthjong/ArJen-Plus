@@ -28,8 +28,8 @@ if (preg_match('/^[a-z0-9-]{3,64}$/', $cleanSlug)) {
         $isPublished = !empty($row['is_published']);
         $isOwner = is_array($currentUser) && $currentUser['uid'] === (string) $row['owner_id'];
         if ($isPublished || $isOwner) {
-            $validThemes = ['classic-blue', 'deep-navy', 'emerald-corporate', 'slate-minimal'];
-            $validAnims = ['slice-kenburns', 'zoom-pan', 'wave-ripple', 'curtain-split', 'parallax-glow'];
+            $validThemes = arjen_valid_card_themes();
+            $validAnims = arjen_valid_banner_animations();
             $bannerVal = trim((string) ($row['banner_url'] ?? ''));
             $posRaw = trim((string) ($row['banner_position'] ?? ''));
             $bannerPos = preg_match('/^(100|[1-9]?[0-9])%\s+(100|[1-9]?[0-9])%$/', $posRaw) ? $posRaw : '50% 50%';

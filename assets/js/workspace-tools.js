@@ -17,6 +17,9 @@
       animationDraft: U.normalizeBannerAnimation(profile.bannerAnimation),
       themeDraft: profile.cardTheme || 'classic-blue',
       accentDraft: profile.accentColor || '#0054A6',
+      themeCategory: 'All',
+      animCategory: 'All',
+      autoPairAnim: true,
       savingBannerTheme: false,
       bannerThemeSaved: false,
       updatingMeta: false,
@@ -24,6 +27,15 @@
       copiedLink: false,
       metaError: '',
     };
+
+    var THEME_CATEGORIES = ['All', 'Corporate', 'Seasons', 'Celebrations', 'Events', 'Trendy'];
+
+    function getAnimSpec(id) {
+      for (var i = 0; i < U.BANNER_ANIMATION_OPTIONS.length; i++) {
+        if (U.BANNER_ANIMATION_OPTIONS[i].id === id) return U.BANNER_ANIMATION_OPTIONS[i];
+      }
+      return U.BANNER_ANIMATION_OPTIONS[0];
+    }
 
     function getDraftProfile() {
       return Object.assign({}, profile, {
@@ -216,32 +228,71 @@
                       : '') +
                   '</div>' +
 
-                  '<div class="space-y-2.5 pb-4 border-b border-slate-100 dark:border-slate-800">' +
-                    '<div class="flex items-center justify-between gap-2">' +
-                      '<span class="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">' + U.iconSvg('sparkles', 'w-3.5 h-3.5 text-[#0054A6] dark:text-blue-400') + '<span>Banner Animation Effect</span></span>' +
-                      '<span class="text-[11px] text-slate-500 dark:text-slate-400">Live preview on card</span>' +
+                  '<div class="space-y-3 pb-4 border-b border-slate-100 dark:border-slate-800">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                      '<span class="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">' + U.iconSvg('sparkles', 'w-3.5 h-3.5 text-[#0054A6] dark:text-blue-400') + '<span>Banner Animation Effect (' + U.BANNER_ANIMATION_OPTIONS.length + ' JS Effects)</span></span>' +
+                      '<div class="flex flex-wrap items-center gap-2">' +
+                        (themeSpec.suggestedAnim && themeSpec.suggestedAnim !== state.animationDraft
+                          ? '<button type="button" data-apply-suggested="' + U.escapeHtml(themeSpec.suggestedAnim) + '" class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md border border-[#0054A6] dark:border-blue-400 text-[#0054A6] dark:text-blue-400 hover:bg-[#0054A6]/5 transition-colors whitespace-nowrap cursor-pointer">Pair: ' + U.escapeHtml(getAnimSpec(themeSpec.suggestedAnim).name) + '</button>'
+                          : '<span class="text-[11px] text-slate-500 dark:text-slate-400">Live preview on card</span>') +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="flex flex-wrap items-center gap-1.5">' +
+                      THEME_CATEGORIES.map(function (cat) {
+                        var active = state.animCategory === cat;
+                        return '<button type="button" data-anim-cat="' + cat + '" class="px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ' +
+                          (active ? 'border-[#0054A6] bg-[#0054A6] text-white dark:border-blue-500 dark:bg-blue-600' : 'border-[#dee2e6] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200') + '">' + U.escapeHtml(cat) + '</button>';
+                      }).join('') +
                     '</div>' +
                     '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">' +
-                      U.BANNER_ANIMATION_OPTIONS.map(function (ef) {
+                      U.BANNER_ANIMATION_OPTIONS.filter(function (ef) {
+                        return state.animCategory === 'All' || ef.category === state.animCategory;
+                      }).map(function (ef) {
                         var active = state.animationDraft === ef.id;
                         return '<button type="button" data-anim-id="' + ef.id + '" class="p-2.5 rounded-lg border text-left transition-colors cursor-pointer ' +
                           (active ? 'border-[#0054A6] bg-[#0054A6]/5 dark:border-blue-400 dark:bg-blue-500/10' : 'border-[#dee2e6] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800') + '">' +
-                          '<div class="flex items-center justify-between gap-1.5"><span class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">' + U.escapeHtml(ef.name) + '</span>' + (active ? U.iconSvg('check', 'w-3.5 h-3.5 text-[#0054A6] dark:text-blue-400 shrink-0') : '') + '</div>' +
+                          '<div class="flex items-center justify-between gap-1.5">' +
+                            '<span class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">' + U.escapeHtml(ef.name) + '</span>' +
+                            (active ? U.iconSvg('check', 'w-3.5 h-3.5 text-[#0054A6] dark:text-blue-400 shrink-0') : '<span class="text-[10px] font-medium text-slate-400 dark:text-slate-500 shrink-0">' + U.escapeHtml(ef.category) + '</span>') +
+                          '</div>' +
                           '<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">' + U.escapeHtml(ef.description) + '</div>' +
                         '</button>';
                       }).join('') +
                     '</div>' +
                   '</div>' +
 
-                  '<div class="space-y-2.5">' +
-                    '<div class="text-xs font-medium text-slate-700 dark:text-slate-300">Accent &amp; Fallback Color Theme</div>' +
-                    '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' +
-                      U.CARD_THEMES.map(function (th) {
+                  '<div class="space-y-3">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                      '<span class="text-xs font-medium text-slate-700 dark:text-slate-300">Accent &amp; Fallback Color Theme (' + U.CARD_THEMES.length + ' Selections)</span>' +
+                      '<label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400 cursor-pointer select-none">' +
+                        '<input type="checkbox" id="dc-autopair-anim" ' + (state.autoPairAnim ? 'checked' : '') + ' class="accent-[#0054A6] rounded" />' +
+                        '<span>Auto-pair JS effect</span>' +
+                      '</label>' +
+                    '</div>' +
+                    '<div class="flex flex-wrap items-center gap-1.5">' +
+                      THEME_CATEGORIES.map(function (cat) {
+                        var active = state.themeCategory === cat;
+                        var count = cat === 'All'
+                          ? U.CARD_THEMES.length
+                          : U.CARD_THEMES.filter(function (th) { return th.category === cat; }).length;
+                        return '<button type="button" data-theme-cat="' + cat + '" class="px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ' +
+                          (active ? 'border-[#0054A6] bg-[#0054A6] text-white dark:border-blue-500 dark:bg-blue-600' : 'border-[#dee2e6] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200') + '">' + U.escapeHtml(cat) + ' (' + count + ')</button>';
+                      }).join('') +
+                    '</div>' +
+                    '<div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5">' +
+                      U.CARD_THEMES.filter(function (th) {
+                        return state.themeCategory === 'All' || th.category === state.themeCategory;
+                      }).map(function (th) {
                         var active = state.themeDraft === th.id;
+                        var paired = getAnimSpec(th.suggestedAnim);
                         return '<button type="button" data-theme-id="' + th.id + '" class="p-2.5 rounded-lg border text-left transition-colors cursor-pointer ' +
                           (active ? 'border-[#0054A6] bg-[#0054A6]/5 dark:border-blue-400 dark:bg-blue-500/10' : 'border-[#dee2e6] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800') + '">' +
                           '<div class="h-5 w-full rounded mb-2" style="background:' + th.headerGradient + '"></div>' +
-                          '<div class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">' + U.escapeHtml(th.name) + '</div>' +
+                          '<div class="flex items-center justify-between gap-1">' +
+                            '<div class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">' + U.escapeHtml(th.name) + '</div>' +
+                            (active ? U.iconSvg('check', 'w-3.5 h-3.5 text-[#0054A6] dark:text-blue-400 shrink-0') : '') +
+                          '</div>' +
+                          '<div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">' + U.escapeHtml(th.category) + ' &bull; ' + U.escapeHtml(paired.name) + '</div>' +
                         '</button>';
                       }).join('') +
                     '</div>' +
@@ -421,10 +472,40 @@
         container.querySelectorAll('[data-save-banner]').forEach(function (b) { b.disabled = false; });
       });
 
+      container.querySelectorAll('[data-anim-cat]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.animCategory = btn.getAttribute('data-anim-cat') || 'All';
+          renderAll();
+        });
+      });
+
+      var applySuggestedBtn = container.querySelector('[data-apply-suggested]');
+      if (applySuggestedBtn) {
+        applySuggestedBtn.addEventListener('click', function () {
+          state.bannerThemeSaved = false;
+          state.animationDraft = U.normalizeBannerAnimation(applySuggestedBtn.getAttribute('data-apply-suggested'));
+          renderAll();
+        });
+      }
+
       container.querySelectorAll('[data-anim-id]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           state.bannerThemeSaved = false;
           state.animationDraft = U.normalizeBannerAnimation(btn.getAttribute('data-anim-id'));
+          renderAll();
+        });
+      });
+
+      var autoPairChk = container.querySelector('#dc-autopair-anim');
+      if (autoPairChk) {
+        autoPairChk.addEventListener('change', function () {
+          state.autoPairAnim = !!autoPairChk.checked;
+        });
+      }
+
+      container.querySelectorAll('[data-theme-cat]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.themeCategory = btn.getAttribute('data-theme-cat') || 'All';
           renderAll();
         });
       });
@@ -435,6 +516,9 @@
           state.bannerThemeSaved = false;
           state.themeDraft = spec.id;
           state.accentDraft = spec.accentColor;
+          if (state.autoPairAnim && spec.suggestedAnim) {
+            state.animationDraft = U.normalizeBannerAnimation(spec.suggestedAnim);
+          }
           renderAll();
         });
       });

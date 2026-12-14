@@ -8,6 +8,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/totp.php';
+require_once __DIR__ . '/themes.php';
 require_once __DIR__ . '/workspace.php';
 
 try {

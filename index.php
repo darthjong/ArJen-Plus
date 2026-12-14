@@ -8,6 +8,7 @@ require_once __DIR__ . '/api/config.php';
 require_once __DIR__ . '/api/db.php';
 require_once __DIR__ . '/api/security.php';
 require_once __DIR__ . '/api/auth.php';
+require_once __DIR__ . '/api/themes.php';
 require_once __DIR__ . '/includes/helpers.php';
 
 try {

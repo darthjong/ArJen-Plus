@@ -239,6 +239,8 @@
       imageSrc: bannerSrc || null,
       bannerPosition: data.bannerPosition,
       animationEffect: data.bannerAnimation,
+      cardTheme: data.cardTheme,
+      accentColor: data.accentColor,
     });
   }
 
